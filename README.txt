@@ -65,3 +65,20 @@ TROUBLESHOOTING
   (not file://, not 127.0.0.1:other), reload with Ctrl+Shift+R, wait 5 seconds.
   If the app is already installed, Chrome shows "Open in app" instead of Install.
 - "Port 8080 busy": close other copies of the black window, then run start.bat again.
+
+PERMANENT WEEKLY OFF (added in this version)
+- Staff Management > Edit: choose Monday-Sunday or "No Fixed Weekly Off" for each person.
+  The weekly off repeats every week of every month from the "Effective from" date
+  (default: today). Earlier dates keep the schedule they were made with.
+- Offday & Holidays still holds ONE-TIME "additional offdays" for specific dates.
+- A duty that falls on someone's weekly off or additional offday is marked OFF.
+  The original assignment is kept; nothing is replaced until you approve the
+  suggested replacement (next eligible person in rotation) on the date's dialog.
+  Swaps are recorded in Swap History and can be undone.
+- Changing a weekly off shows a warning if existing duties are affected; it never
+  edits existing assignments or swaps.
+- Data: stored as extra fields on each staff record (weeklyOff, weeklyOffLog).
+  No database version change, no reset; included in backups. Older records and
+  backups without these fields simply mean "no fixed weekly off".
+- Settings > Run tests includes the new weekly-off tests (scratch database only).
+

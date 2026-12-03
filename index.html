@@ -86,14 +86,25 @@ async function createStore(name){
 
   async function init(){
     if((await get("settings","seeded"))?.value)return;
-    const rows=[];for(let i=1;i<=15;i++)rows.push({id:"S"+pad(i,3),name:"Staff "+pad(i,2),active:true,seq:i,deleted:false,createdAt:new Date().toISOString()});
+    const rows=[];for(let i=1;i<=15;i++)rows.push({id:"S"+pad(i,3),name:"Staff "+pad(i,2),active:true,seq:i,deleted:false,createdAt:new Date().toISOString(),weeklyOff:null,weeklyOffLog:[]});
     await putMany("staff",rows);await setKey("staffCounter",15);await setKey("seeded",true);
   }
-  async function addStaff(name,pos){
-    const l=await live();name=cleanName(name,l);const id=await nextId();
+  async function addStaff(name,pos,wo,from){
+    const l=await live();name=cleanName(name,l);checkWo(wo);const id=await nextId();
     const p=Math.min(Math.max(parseInt(pos)||l.length+1,1),l.length+1);
-    l.splice(p-1,0,{id,name,active:true,seq:0,deleted:false,createdAt:new Date().toISOString()});
-    l.forEach((s,i)=>s.seq=i+1);await putMany("staff",l);await touch("Staff added");return id;
+    l.splice(p-1,0,{id,name,active:true,seq:0,deleted:false,createdAt:new Date().toISOString(),weeklyOff:null,weeklyOffLog:[]});
+    l.forEach((s,i)=>s.seq=i+1);await putMany("staff",l);
+    if(wo!==undefined&&wo!==null&&wo!=="")await setWeeklyOff(id,wo,from||TODAY);
+    await touch("Staff added");return id;
+  }
+  // Permanent weekly off: stored on the staff record as a dated change log, so past dates keep the rule that applied then.
+  function checkWo(day){if(day===undefined||day===null||day==="")return null;const n=Number(day);if(!Number.isInteger(n)||n<0||n>6)throw new Error("Choose a valid weekday for the weekly off.");return n}
+  async function setWeeklyOff(id,day,from){
+    const s=await get("staff",id);if(!s||s.deleted)throw new Error("Staff not found.");
+    day=checkWo(day);from=from||TODAY;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(from)||!(m=>m>=1&&m<=12)(+from.slice(5,7))||+from.slice(8,10)<1||+from.slice(8,10)>DIM(+from.slice(0,4),+from.slice(5,7)))throw new Error("Please enter a valid effective date.");
+    const n=applyWeeklyOff(s,day,from);if(JSON.stringify(n)===JSON.stringify(s))return false;
+    await put("staff",n);await touch("Weekly off changed");return true;
   }
   async function rename(id,name){const l=await live(),s=l.find(x=>x.id===id);if(!s)throw new Error("Staff not found.");s.name=cleanName(name,l,id);await put("staff",s);await touch("Staff renamed")}
   async function setActive(id,v){const s=await get("staff",id);if(!s||s.deleted)throw new Error("Staff not found.");s.active=!!v;await put("staff",s);await touch("Staff status changed")}
@@ -128,7 +139,7 @@ async function createStore(name){
   }
   async function importBackup(text){const v=validate(text);await snapshot("Before import");await replaceAll(v.data);return v.summary}
   async function restore(id){const s=await get("snapshots",id);if(!s)throw new Error("Snapshot not found.");const d=s.data;await snapshot("Before restore");await replaceAll(d)}
-  return{init,live,all,get,put,del,getSettings,saveSettings,setKey,addStaff,rename,setActive,move,deleteStaff,snapshot,exportBackup,validate,importBackup,restore,close:()=>db.close()};
+  return{init,live,all,get,put,del,getSettings,saveSettings,setKey,addStaff,setWeeklyOff,rename,setActive,move,deleteStaff,snapshot,exportBackup,validate,importBackup,restore,close:()=>db.close()};
 }
 
 /* ---------- Built-in self-tests (run on a separate scratch database) ---------- */
@@ -158,6 +169,27 @@ async function runTests(){
   await t("Export then import round-trips all data",async()=>{backup=await X.exportBackup();const before=await X.live();await X.addStaff("Extra");await X.importBackup(backup);eq(await X.live(),before)});
   await t("Invalid backups are rejected and data stays untouched",async()=>{const before=await X.live();for(const bad of["not json","{}",JSON.stringify({app:"other",version:1,data:{}}),JSON.stringify({app:APP,version:1,data:{staff:[]}}),JSON.stringify({app:APP,version:99,data:{}})])await rej(()=>X.importBackup(bad),"accepted: "+bad.slice(0,20));eq(await X.live(),before)});
   await t("Restoring a snapshot brings back older data",async()=>{await X.snapshot("restore point");const sn=(await X.all("snapshots")).pop();const before=await X.live();await X.addStaff("Later");await X.restore(sn.id);eq(await X.live(),before)});
+  await t("Weekly off: set, persist across reopen, stored as a dated log; older staff records are untouched",async()=>{
+    const old=await X.get("staff","S002");{const{weeklyOff,weeklyOffLog,...legacy}=old;await X.put("staff",legacy)}   // simulate a record saved before this feature existed
+    eq((await X.get("staff","S002")).weeklyOff,undefined,"legacy record has no field");eq(weeklyOffOn(await X.get("staff","S002"),"2026-02-03"),null,"legacy = no fixed weekly off");
+    eq(await X.setWeeklyOff("S002",2,"2026-01-01"),true);eq(await X.setWeeklyOff("S002",2,"2026-01-01"),false,"same value is a no-op");
+    X.close();X=await createStore(N);await X.init();const s=await X.get("staff","S002");eq([s.weeklyOff,s.weeklyOffLog],[2,[{from:"2026-01-01",day:2}]]);eq(isWeeklyOff(s,"2026-02-03"),true)});
+  await t("Weekly off: rejects invalid day or date; works for every weekday and for No Fixed",async()=>{
+    await rej(()=>X.setWeeklyOff("S002",7,"2026-01-01"),"7 accepted");await rej(()=>X.setWeeklyOff("S002","abc","2026-01-01"),"text accepted");await rej(()=>X.setWeeklyOff("S002",1,"2026-02-31"),"bad date accepted");await rej(()=>X.setWeeklyOff("NOPE",1,"2026-01-01"),"unknown staff");
+    for(const d of[0,1,2,3,4,5,6,""])await X.setWeeklyOff("S003",d,"2026-01-01");eq((await X.get("staff","S003")).weeklyOff,null);eq(weeklyOffOn(await X.get("staff","S003"),"2026-03-01"),null)});
+  await t("Weekly off: changing it does not overwrite assignments or manual swaps; history keeps the old rule",async()=>{
+    const swap={date:"2026-01-05",originalStaffId:"S001",originalName:"Staff 01",replacementStaffId:"S004",replacementName:"Staff 04",reason:"x",createdAt:"2026-01-01T00:00:00Z",undoneAt:null};await X.put("swaps",swap);
+    const beforeA=await X.all("assignments"),beforeW=await X.all("swaps");
+    await X.setWeeklyOff("S002",5,"2026-03-01");eq(await X.all("assignments"),beforeA);eq(await X.all("swaps"),beforeW);
+    const s=await X.get("staff","S002");eq([weeklyOffOn(s,"2026-02-03"),weeklyOffOn(s,"2026-03-06")],[2,5])});
+  await t("Weekly off: new staff can be added with a weekly off; invalid value is rejected before anything is saved",async()=>{
+    const n=(await X.live()).length;await rej(()=>X.addStaff("Bad",null,"9","2026-01-01"),"bad day accepted");eq((await X.live()).length,n,"nothing added");
+    const id=await X.addStaff("Amin",null,5,"2026-01-01");eq(weeklyOffOn(await X.get("staff",id),"2026-02-06"),5);const id2=await X.addStaff("Abu",null,"","2026-01-01");eq((await X.get("staff",id2)).weeklyOff,null)});
+  await t("Weekly off: included in backup export/import and snapshot restore",async()=>{
+    const b=await X.exportBackup(),before=await X.live();await X.setWeeklyOff("S002",1,"2026-06-01");await X.importBackup(b);eq(await X.live(),before);
+    await X.snapshot("wo");const sn=(await X.all("snapshots")).pop();await X.setWeeklyOff("S002",3,"2026-07-01");await X.restore(sn.id);eq(await X.live(),before)});
+  await t("Weekly off: renaming and deactivating keep the setting; archived staff keep history",async()=>{
+    await X.rename("S002","Ali2");eq(weeklyOffOn(await X.get("staff","S002"),"2026-02-03"),2);await X.setActive("S002",false);eq((await X.get("staff","S002")).weeklyOffLog.length>0,true);await X.setActive("S002",true)});
   X.close();await wipe();return out;
 }
 
@@ -168,7 +200,7 @@ const addMonth=(ym,n)=>{let[y,m]=ym.split("-").map(Number);m+=n;y+=Math.floor((m
 const daysOf=ym=>{const[y,m]=ym.split("-").map(Number);return[...Array(DIM(y,m))].map((_,i)=>ISO(y,m,i+1))};
 const NOW=new Date(),TODAY=ISO(NOW.getFullYear(),NOW.getMonth()+1,NOW.getDate());
 const MN=ym=>{const[y,m]=ym.split("-").map(Number);return new Date(Date.UTC(y,m-1,1)).toLocaleString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"})};
-const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],WDF=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const activeOf=s=>s.filter(x=>!x.deleted&&x.active).sort((a,b)=>a.seq-b.seq);
 const nextAfter=(s,p)=>{const l=activeOf(s);return l.find(x=>x.seq>p)||l[0]};
 const ptrOf=(s,a)=>{const x=s.find(q=>q.id===a.originalStaffId&&!q.deleted);return x?x.seq:a.originalSeq};
@@ -177,7 +209,26 @@ const cleanerA=(date,label)=>({date,type:"cleaner",originalStaffId:null,original
 const isSwapped=a=>a.type==="staff"&&a.actualStaffId!==a.originalStaffId;
 const doSwap=(a,s)=>({...a,actualStaffId:s.id,actualName:s.name});
 const undoSwap=a=>({...a,actualStaffId:a.originalStaffId,actualName:a.originalName});
-const isPending=(a,O)=>!!a&&!a.voided&&a.type==="staff"&&O.some(o=>o.date===a.date&&o.staffId===a.actualStaffId);
+/* Permanent weekly off. staff.weeklyOffLog = [{from:"YYYY-MM-DD",day:0-6|null}] sorted; the last entry with from<=date applies.
+   A staff record without the field (older data) simply has no fixed weekly off. Past dates keep the rule that applied then. */
+const woLog=s=>Array.isArray(s&&s.weeklyOffLog)?s.weeklyOffLog:[];
+const weeklyOffOn=(s,date)=>{let r=null;for(const e of woLog(s))if(e.from<=date)r=e.day;return r};
+const isWeeklyOff=(s,date)=>{const w=weeklyOffOn(s,date);return w!==null&&w!==undefined&&w===DOW(date)};
+function applyWeeklyOff(s,day,from){ // pure: returns a new staff record; entries from the effective date onward are replaced
+  const log=woLog(s).filter(e=>e.from<from),prev=log.length?log[log.length-1].day:null;
+  if(prev!==day)log.push({from,day});
+  return{...s,weeklyOff:log.length?log[log.length-1].day:null,weeklyOffLog:log};
+}
+const offInfo=(staff,O,date,id)=>{const s=staff.find(x=>x.id===id&&!x.deleted),weekly=!!s&&isWeeklyOff(s,date),extra=O.some(o=>o.date===date&&o.staffId===id);return{weekly,extra,off:weekly||extra}};
+const offLabel=i=>i.weekly&&i.extra?"Permanent weekly off + additional offday":i.weekly?"Permanent weekly off":"Additional offday";
+const isPending=(a,O,staff)=>!!a&&!a.voided&&a.type==="staff"&&offInfo(staff||[],O,a.date,a.actualStaffId).off;
+// What would change for existing assignments if this person's weekly off were changed (nothing is written)
+function weeklyOffImpact(staff,id,day,from,A,O){
+  const after=staff.map(x=>x.id===id?applyWeeklyOff(x,day,from):x),newly=[],cleared=[];
+  for(const d of Object.keys(A).sort()){const a=A[d];if(d<from||!a||a.voided||a.type!=="staff"||a.actualStaffId!==id)continue;
+    const b=isPending(a,O,staff),n=isPending(a,O,after);if(!b&&n)newly.push(d);if(b&&!n)cleared.push(d)}
+  return{newly,cleared,after};
+}
 const lastRot=(A,before)=>Object.keys(A).filter(d=>d<before&&A[d].type==="staff"&&A[d].source==="rotation"&&!A[d].voided).sort().pop();
 
 function plan(ym,A,R,staff,startId,label){
@@ -197,11 +248,11 @@ function plan(ym,A,R,staff,startId,label){
   }
   return{rows,add};
 }
-// Eligible replacements in rotation order after the original person (skips inactive, original, and anyone off that day)
+// Eligible replacements in rotation order after the original person (skips inactive, original, and anyone off that day – additional offday or permanent weekly off)
 function suggest(staff,O,date,origId,origSeq){
   const act=activeOf(staff),off=new Set(O.filter(o=>o.date===date).map(o=>o.staffId));
   const k=origSeq??0,ord=[...act.filter(s=>s.seq>k),...act.filter(s=>s.seq<=k)];
-  return ord.filter(s=>s.id!==origId&&!off.has(s.id));
+  return ord.filter(s=>s.id!==origId&&!off.has(s.id)&&!isWeeklyOff(s,date));
 }
 // Re-flow: only original rotation assignments change; swapped / special / manual dates are preserved
 function reflow(from,A,R,staff,lastYm){
@@ -252,6 +303,50 @@ function engineTests(){
     const r=reflow("2026-01-07",A2,{"2026-01-07":{status:"holiday"}},staff,"2026-01");const ds=r.rows.map(x=>x.date);
     eq(ds.includes("2026-01-08"),true);eq(ds.includes("2026-01-09"),false);eq(ds.includes("2026-01-07"),false);eq(r.locked,1);eq(r.rows[0].nw,"Staff 06")});
   t("Statistics – original vs replacement vs total",()=>{const s=stats("2026-01",B),x=s.find(q=>q.id==="S10");eq(x.rep,1);eq(x.tot,x.orig+1);const y=s.find(q=>q.id===A[d7].originalStaffId);eq(y.tot,y.orig-1)});
+  /* ----- Permanent Weekly Off ----- */
+  const W0="2026-01-01",withWo=(id,day,from)=>staff.map(x=>x.id===id?applyWeeklyOff(x,day,from||W0):x);
+  const tue=withWo("S14",2);                       // S14 (Feb 3 = Tuesday, Feb 20 = Friday are their duties)
+  t("WEEKLY 1 – Tuesday weekly off recurs every Tuesday of every week and month, never other days",()=>{
+    const s14=tue.find(x=>x.id==="S14");
+    for(const d of["2026-02-03","2026-02-10","2026-02-17","2026-03-03","2026-12-29","2027-01-05"])eq(isWeeklyOff(s14,d),true,d);
+    for(const d of["2026-02-02","2026-02-04","2026-02-08","2026-03-04"])eq(isWeeklyOff(s14,d),false,d);
+    eq(isWeeklyOff(tue.find(x=>x.id==="S1"),"2026-02-03"),false,"others unaffected");
+    eq(isWeeklyOff(staff.find(x=>x.id==="S14"),"2026-02-03"),false,"older record without the field = no fixed weekly off")});
+  t("WEEKLY 2 – Sunday and 'No Fixed Weekly Off' are valid values (0 is not treated as 'none')",()=>{
+    const sun=withWo("S1",0);eq(isWeeklyOff(sun[0],"2026-02-01"),true);eq(isWeeklyOff(sun[0],"2026-02-02"),false);
+    const none=applyWeeklyOff(applyWeeklyOff(staff[0],2,"2026-01-01"),null,"2026-03-01");eq(weeklyOffOn(none,"2026-02-03"),2);eq(weeklyOffOn(none,"2026-03-03"),null)});
+  t("WEEKLY 3 – Duty on the weekly-off Tuesday is marked OFF, original assignment preserved, not auto-replaced",()=>{
+    const a=A["2026-02-03"];eq(a.originalStaffId,"S14");eq(isPending(a,[],staff),false,"before weekly off set");eq(isPending(a,[],tue),true);
+    eq([a.actualStaffId,a.originalStaffId,isSwapped(a)],["S14","S14",false],"not replaced");
+    eq(isPending(A["2026-02-04"],[],tue),false,"someone else, same week");eq(isPending(A["2026-02-20"],[],tue),false,"S14's Friday duty is fine")});
+  t("WEEKLY 4 – Suggested replacement is the next eligible in rotation (skips others off that Tuesday, wraps around)",()=>{
+    eq(suggest(tue,[],"2026-02-03","S14",14)[0].id,"S15");
+    const two=tue.map(x=>x.id==="S15"?applyWeeklyOff(x,2,W0):x);eq(suggest(two,[],"2026-02-03","S14",14)[0].id,"S1","S15 also weekly off");
+    eq(suggest(two,[{date:"2026-02-03",staffId:"S1"}],"2026-02-03","S14",14)[0].id,"S2","S1 has an additional offday");
+    eq(suggest(two,[],"2026-02-03","S14",14).some(x=>x.id==="S14"||x.id==="S15"),false)});
+  t("WEEKLY 5 – One-time offday on a different date does not affect the Tuesday rule or other dates",()=>{
+    const O=[{date:"2026-02-05",staffId:"S14"}];eq(offInfo(tue,O,"2026-02-05","S14"),{weekly:false,extra:true,off:true});
+    eq(offInfo(tue,O,"2026-02-03","S14"),{weekly:true,extra:false,off:true});eq(isPending(A["2026-02-03"],O,tue),true);eq(isPending(A["2026-02-04"],O,tue),false);
+    const O2=[{date:"2026-02-04",staffId:"S15"}];eq(isPending(A["2026-02-04"],O2,staff),true,"additional offday alone still works");eq(offLabel(offInfo(staff,O2,"2026-02-04","S15")),"Additional offday")});
+  t("WEEKLY 6 – Weekly off and additional offday on the same date: one OFF flag, one pending item, combined label",()=>{
+    const O=[{date:"2026-02-03",staffId:"S14"}],i=offInfo(tue,O,"2026-02-03","S14");eq(i,{weekly:true,extra:true,off:true});eq(offLabel(i),"Permanent weekly off + additional offday");
+    const pend=Object.values(A).filter(x=>x.type==="staff"&&x.date>="2026-02-01"&&x.date<="2026-02-28"&&isPending(x,O,tue));eq(pend.map(x=>x.date),["2026-02-03"]);
+    eq(suggest(tue,O,"2026-02-03","S14",14).filter(x=>x.id==="S14").length,0)});
+  t("WEEKLY 7 – Changing weekly off: warns about affected duties, never touches assignments or swaps, history preserved",()=>{
+    const A3={...A,"2026-02-20":doSwap(A["2026-02-20"],staff[0])},snap=JSON.stringify(A3);
+    const imp=weeklyOffImpact(tue,"S14",5,"2026-02-01",{...A3,"2026-02-20":A["2026-02-20"]},[]);   // Tue → Fri from 1 Feb; Feb 20 is S14's own Friday duty
+    eq(imp.newly,["2026-02-20"],"newly OFF (January's Friday duty is before the effective date, so untouched)");eq(imp.cleared,["2026-02-03"],"no longer OFF");
+    const imp2=weeklyOffImpact(tue,"S14",5,"2026-02-01",A3,[]);eq(imp2.newly,[],"swapped-away duty is not flagged (S1 is doing it)");
+    eq(JSON.stringify(A3),snap,"assignments untouched by the check");
+    const later=withWo("S14",5,"2026-03-01").map(x=>x),s14=applyWeeklyOff(tue.find(x=>x.id==="S14"),5,"2026-03-01");
+    eq([weeklyOffOn(s14,"2026-02-03"),weeklyOffOn(s14,"2026-02-28"),weeklyOffOn(s14,"2026-03-01"),weeklyOffOn(s14,"2026-03-06")],[2,2,5,5],"February (history) keeps Tuesday");
+    eq(isPending(A["2026-02-03"],[],staff.map(x=>x.id==="S14"?s14:x)),true,"past Tuesday duty still flagged after the change");
+    eq(weeklyOffImpact(tue,"S14",2,W0,A,[]).newly.length+weeklyOffImpact(tue,"S14",2,W0,A,[]).cleared.length,0,"re-saving the same day changes nothing");
+    eq(s14.weeklyOff,5);eq(s14.weeklyOffLog.length,2)});
+  t("WEEKLY 8 – Manual replacement then undo: original kept, replacement not flagged, undo restores the OFF flag",()=>{
+    const a=A["2026-02-03"],r=doSwap(a,staff[14]);eq(r.originalStaffId,"S14");eq(r.actualStaffId,"S15");eq(isPending(r,[],tue),false,"resolved after approval");eq(isSwapped(r),true);
+    const rOff=withWo("S15",2);eq(isPending(r,[],tue.map(x=>x.id==="S15"?rOff.find(q=>q.id==="S15"):x)),true,"replacement who is also off is flagged");
+    const u=undoSwap(r);eq(u,a);eq(isPending(u,[],tue),true)});
   return out;
 }
 /* ===END=== */
@@ -272,14 +367,17 @@ function render(){
   $("#nav").innerHTML=`<div class="brand">🌿 Garbage Duty Roster<small>${esc(st.settings.officeName)}</small></div>`+NAV.map(([k,l,s])=>`<button data-act="go" data-k="${k}" class="${st.page===k?"on":""}" ><svg class="ic" viewBox="0 0 24 24">${s}</svg><span>${l}</span></button>`).join("");
   $("#app").innerHTML=(VIEWS[st.page]||staffView)();
 }
+const woOpts=sel=>[1,2,3,4,5,6,0].map(d=>`<option value="${d}" ${sel===d?"selected":""}>${WDF[d]}</option>`).join("")+`<option value="" ${sel===null||sel===undefined?"selected":""}>No Fixed Weekly Off</option>`;
+function woText(s){const cur=weeklyOffOn(s,TODAY),nx=woLog(s).find(e=>e.from>TODAY);let t=cur===null?"No fixed weekly off":"Weekly off: every "+WDF[cur];if(nx)t+=" · from "+nx.from+": "+(nx.day===null?"none":WDF[nx.day]);return t}
 function staffView(){
   const n=st.staff.length,a=st.staff.filter(s=>s.active).length;
-  return`<h1>Staff Management</h1><p class="sub">Only active staff join the rotation. Order below is the rotation order.</p>
+  return`<h1>Staff Management</h1><p class="sub">Only active staff join the rotation. Order below is the rotation order. Use Edit to change a name or Permanent Weekly Off.</p>
   <div class="card"><div class="row"><span class="chip">${a} active</span><span class="chip" style="background:var(--beige);color:var(--ink)">${n} total</span></div></div>
   <div class="card"><h2>Add staff</h2><div class="row"><div class="grow"><label>Name</label><input id="newName" maxlength="40" placeholder="e.g. Aisyah"></div>
   <div class="grow"><label>Position in rotation</label><select id="newPos">${st.staff.map((s,i)=>`<option value="${i+1}">Before #${i+1} ${esc(s.name)}</option>`).join("")}<option value="${n+1}" selected>At the end</option></select></div>
+  <div class="grow"><label>Permanent weekly off</label><select id="newWo">${woOpts(null)}</select></div>
   <div style="align-self:flex-end"><button class="btn" data-act="add">Add</button></div></div></div>
-  <div class="card"><h2>Rotation order</h2>${st.staff.map((s,i)=>`<div class="st ${s.active?"":"off"}"><span class="n">${s.seq}</span><span class="nm">${esc(s.name)}${s.active?"":" <small>(inactive)</small>"}</span>
+  <div class="card"><h2>Rotation order</h2>${st.staff.map((s,i)=>`<div class="st ${s.active?"":"off"}"><span class="n">${s.seq}</span><span class="nm">${esc(s.name)}${s.active?"":" <small>(inactive)</small>"}<br><small style="font-weight:600">🗓 ${esc(woText(s))}</small></span>
   <button class="btn ghost sm" data-act="up" data-id="${s.id}" ${i===0?"disabled":""} aria-label="Move up">↑</button><button class="btn ghost sm" data-act="down" data-id="${s.id}" ${i===n-1?"disabled":""} aria-label="Move down">↓</button>
   <button class="tg ${s.active?"on":""}" data-act="toggle" data-id="${s.id}" aria-label="Toggle active"></button>
   <button class="btn ghost sm" data-act="rename" data-id="${s.id}">Edit</button><button class="btn ghost sm" data-act="del" data-id="${s.id}">Delete</button></div>`).join("")||"<p class='sub'>No staff yet.</p>"}
@@ -310,10 +408,10 @@ function settingsView(){
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;const id=b.dataset.id,a=b.dataset.act;
   if(a==="go"){st.page=b.dataset.k;render();return}
-  if(a==="add")return act(async()=>{await S.addStaff($("#newName").value,$("#newPos").value);toast("Staff added")});
+  if(a==="add")return act(async()=>{await S.addStaff($("#newName").value,$("#newPos").value,$("#newWo").value,TODAY);toast("Staff added")});
   if(a==="up"||a==="down")return act(()=>S.move(id,a==="up"?-1:1));
   if(a==="toggle")return act(()=>S.setActive(id,!st.staff.find(s=>s.id===id).active));
-  if(a==="rename")return(async()=>{const s=st.staff.find(x=>x.id===id),v=await ask("Edit name","Past schedules keep the name they were made with.",{input:s.name,ok:"Save"});if(v===false)return;act(()=>S.rename(id,v))})();
+  if(a==="rename")return openProfile(id);
   if(a==="del")return(async()=>{const s=st.staff.find(x=>x.id===id),v=await ask("Delete "+s.name+"?","If they appear in any schedule they are archived (history stays intact); otherwise they are removed. A snapshot is saved first.",{danger:1,ok:"Delete"});if(!v)return;act(async()=>toast((await S.deleteStaff(id))==="archived"?"Archived – history kept":"Deleted"))})();
   if(a==="saveSet")return act(async()=>{await S.saveSettings({officeName:$("#sOff").value,cleanerLabel:$("#sCl").value,defaultStartStaffId:$("#sSt").value});toast("Settings saved")});
   if(a==="export")return act(async()=>{st.exp=await S.exportBackup();try{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([st.exp],{type:"application/json"}));l.download="garbage-duty-roster-backup-"+new Date().toISOString().slice(0,10)+".json";l.click()}catch{}toast("Backup ready")});
@@ -359,7 +457,7 @@ function gridHTML(ym,scr){
     if(s==="special"){cl+=" sp";lab=r.holidayName||"Special Working Day"}
     if(scr){
       if(live&&isSwapped(a))bd+='<u title="Manually swapped">↔</u>';
-      if(live&&isPending(a,st.O)){cl+=" pend";bd+='<u title="Offday – replacement pending">⚠</u>'}
+      if(live&&isPending(a,st.O,st.staff)){cl+=" pend";bd+='<u title="OFF – replacement pending">⚠</u>';lab=(lab?lab+" · ":"")+"OFF"}
       const off=st.O.filter(o=>o.date===d);if(off.length)bd+=`<u title="Off: ${esc(off.map(o=>nameOf(o.staffId)).join(", "))}">😴${off.length}</u>`;
     }
     const nm=live?a.actualName:"";
@@ -373,7 +471,7 @@ function rosterView(){
   return`<h1>Monthly Roster</h1><p class="sub">Tap any date to swap duty, edit its status or handle an offday.</p>
   <div class="card"><div class="row"><button class="btn ghost sm" data-act="mprev" aria-label="Previous month">‹</button><input type="month" data-bind="ym" value="${ym}" style="width:auto"><button class="btn ghost sm" data-act="mnext" aria-label="Next month">›</button><span class="chip">${conf?"Confirmed":"Not generated"}</span><span class="grow"></span><button class="btn" data-act="gen">Generate monthly schedule</button></div></div>
   ${st.gen?genHTML():""}<div class="card"><h2>${MN(ym)}</h2>${gridHTML(ym,true)}
-  <p class="sub" style="margin:10px 0 0;font-size:12px">↔ swapped · ⚠ replacement pending · 😴 staff off · blue = Cleaner · beige = holiday · striped = closed · green outline = special day</p></div>`;
+  <p class="sub" style="margin:10px 0 0;font-size:12px">↔ swapped · ⚠ OFF – replacement pending (weekly off or offday) · 😴 additional offday · blue = Cleaner · beige = holiday · striped = closed · green outline = special day</p></div>`;
 }
 function genHTML(){
   const g=st.gen;
@@ -383,14 +481,44 @@ function genHTML(){
   <div class="row" style="margin-top:12px"><button class="btn" data-act="genOk" ${g.p.add.length?"":"disabled"}>${g.exists?"Fill missing dates":"Confirm & save"}</button><button class="btn ghost" data-act="genNo">Cancel</button></div></div>`;
 }
 
+function openProfile(id){
+  const s=st.staff.find(x=>x.id===id);if(!s)return;
+  const cur=weeklyOffOn(s,TODAY),log=woLog(s),ov=document.createElement("div");ov.className="ov";document.body.appendChild(ov);
+  ov.innerHTML=`<div class="dlg big"><h3>Staff profile</h3>
+  <label>Name</label><input id="pfName" value="${esc(s.name)}" maxlength="40"><p class="sub" style="font-size:12px;margin:4px 0 0">Past schedules keep the name they were made with.</p>
+  <label>Permanent weekly off</label><select id="pfWo">${woOpts(cur)}</select>
+  <label>Effective from</label><input type="date" id="pfFrom" value="${TODAY}">
+  <p class="sub" style="font-size:12px;margin:4px 0 0">Repeats every week, in every month, from this date. Earlier dates keep their original schedule – pick an earlier date only if you want past weeks re-flagged. Existing assignments and swaps are never changed automatically.</p>
+  ${log.length?`<p class="sub" style="font-size:12px;margin:8px 0 0">History: ${log.map(e=>`${e.from} → ${e.day===null?"none":WDF[e.day]}`).map(esc).join(" · ")}</p>`:""}
+  <div class="row"><button class="btn ghost" data-v="0">Cancel</button><button class="btn" data-v="1">Save</button></div></div>`;
+  const lst=a=>a.slice(0,8).map(dlabel).join(", ")+(a.length>8?" … +"+(a.length-8)+" more":"");
+  ov.onclick=async e=>{
+    if(e.target===ov){ov.remove();return}const b=e.target.closest("[data-v]");if(!b)return;if(b.dataset.v==="0"){ov.remove();return}
+    try{
+      const name=$("#pfName").value,raw=$("#pfWo").value,day=raw===""?null:+raw,from=$("#pfFrom").value;
+      if(!validDate(from))throw new Error("Please choose a valid effective date.");
+      const changed=weeklyOffOn(s,from)!==day,imp=weeklyOffImpact(st.staff,id,day,from,st.A,st.O);
+      if(changed&&(imp.newly.length||imp.cleared.length)){
+        let msg="";
+        if(imp.newly.length)msg+=`⚠ ${imp.newly.length} existing ${imp.newly.length>1?"duties":"duty"} for ${s.name} fall${imp.newly.length>1?"":"s"} on the new weekly off and will be marked OFF, waiting for your replacement decision: ${lst(imp.newly)}. `;
+        if(imp.cleared.length)msg+=`${imp.cleared.length} ${imp.cleared.length>1?"duties":"duty"} currently marked OFF will no longer be: ${lst(imp.cleared)}. `;
+        msg+="Nothing is replaced automatically; existing assignments and manual swaps are not changed.";
+        if(!(await ask("Weekly off affects existing duties",msg,{ok:"Save change"})))return;
+      }
+      ov.remove();
+      act(async()=>{if(name.trim()!==s.name)await S.rename(id,name);if(changed)await S.setWeeklyOff(id,day,from);toast("Profile saved")});
+    }catch(er){toast(er.message||String(er),1)}
+  };
+}
 function offView(){
   const offs=[...st.O].sort((a,b)=>a.date<b.date?-1:1),recs=Object.values(st.R).sort((a,b)=>a.date<b.date?-1:1);
   const row=o=>`<div class="st"><span class="nm">${dlabel(o.date)} ${o.date.slice(0,4)} · ${esc(nameOf(o.staffId))}${o.note?` <small>${esc(o.note)}</small>`:""}</span><button class="btn ghost sm" data-act="offEdit" data-id="${o.id}">Edit</button><button class="btn ghost sm" data-act="offDel" data-id="${o.id}">Delete</button></div>`;
-  return`<h1>Offday & Holidays</h1><p class="sub">Offdays flag a duty for replacement – nothing changes until you confirm.</p>
-  <div class="card"><h2>Add staff offdays</h2><div class="row"><div class="grow"><label>Staff</label><select id="oStaff"><option value="">Choose…</option>${st.staff.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
+  return`<h1>Offday & Holidays</h1><p class="sub">Offdays flag a duty for replacement – nothing changes until you confirm. Additional offdays are one-time leave on specific dates; each person’s repeating Permanent Weekly Off is set on Staff Management.</p>
+  <div class="card"><h2>Permanent weekly offs</h2>${st.staff.map(s=>`<div class="st"><span class="nm" style="font-weight:600">${esc(s.name)}</span><span class="chip" style="background:var(--beige);color:var(--ink)">${weeklyOffOn(s,TODAY)===null?"No fixed weekly off":"Every "+WDF[weeklyOffOn(s,TODAY)]}</span></div>`).join("")||"<p class='sub'>No staff yet.</p>"}</div>
+  <div class="card"><h2>Add additional offdays (one-time)</h2><div class="row"><div class="grow"><label>Staff</label><select id="oStaff"><option value="">Choose…</option>${st.staff.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
   <div class="grow"><label>From</label><input type="date" id="oFrom"></div><div class="grow"><label>To (optional)</label><input type="date" id="oTo"></div><div class="grow"><label>Note</label><input id="oNote" maxlength="60"></div>
   <div style="align-self:flex-end"><button class="btn" data-act="offAdd">Add</button></div></div></div>
-  <div class="card"><h2>Offdays</h2>${offs.map(row).join("")||"<p class='sub'>No offdays recorded.</p>"}</div>
+  <div class="card"><h2>Additional offdays</h2>${offs.map(row).join("")||"<p class='sub'>No offdays recorded.</p>"}</div>
   <div class="card"><h2>Edit a date</h2><div class="row"><input type="date" id="dPick" value="${TODAY}" style="width:auto"><button class="btn" data-act="dateGo">Open date</button></div>
   <div style="margin-top:10px">${recs.map(r=>`<div class="st"><span class="nm">${dlabel(r.date)} ${r.date.slice(0,4)} <span class="chip">${STL[r.status]||"Note"}</span> ${esc(r.holidayName||"")}<br><small>${esc(r.note||"")}</small></span><button class="btn ghost sm" data-act="dateGo" data-date="${r.date}">Edit</button><button class="btn ghost sm" data-act="dateRestore" data-id="${r.date}">Restore</button></div>`).join("")||"<p class='sub'>All dates are normal working days.</p>"}</div></div>`;
 }
@@ -408,11 +536,11 @@ function statsView(){
 function dashView(){
   const ym=TODAY.slice(0,7),a=st.A[TODAY],r=st.R[TODAY]||{},live=a&&!a.voided,lab=r.status&&r.status!=="normal"?(r.holidayName||STL[r.status]):"";
   const all=Object.values(st.A).filter(x=>!x.voided&&x.type==="staff"),duties=all.filter(x=>x.date.startsWith(ym)).length;
-  const up=all.filter(x=>x.date>=TODAY).sort((p,q)=>p.date<q.date?-1:1).slice(0,6),pend=all.filter(x=>isPending(x,st.O)).sort((p,q)=>p.date<q.date?-1:1);
+  const up=all.filter(x=>x.date>=TODAY).sort((p,q)=>p.date<q.date?-1:1).slice(0,6),pend=all.filter(x=>isPending(x,st.O,st.staff)).sort((p,q)=>p.date<q.date?-1:1);
   const rows=statRows(ym),mx=Math.max(1,...rows.map(x=>x.tot));
   return`<h1>Dashboard</h1><p class="sub">${MN(ym)}</p>
   <div class="kp"><div class="card"><small>Today</small><div class="big">${esc(live?a.actualName:(lab||"Nothing scheduled"))}</div>${live&&lab?`<small>${esc(lab)}</small>`:""}</div><div class="card"><small>Active staff</small><div class="big">${st.staff.filter(s=>s.active).length}</div></div><div class="card"><small>Duties this month</small><div class="big">${duties}</div></div></div>
-  <div class="card"><h2>Pending offday replacements</h2>${pend.map(x=>`<div class="st"><span class="nm">${dlabel(x.date)} · ${esc(x.actualName)} is off</span><button class="btn sm" data-act="day" data-date="${x.date}">Resolve</button></div>`).join("")||"<p class='sub'>None – all clear 🌿</p>"}</div>
+  <div class="card"><h2>Pending OFF replacements</h2>${pend.map(x=>`<div class="st"><span class="nm">${dlabel(x.date)} · ${esc(x.actualName)} is off <small>(${esc(offLabel(offInfo(st.staff,st.O,x.date,x.actualStaffId)))})</small></span><button class="btn sm" data-act="day" data-date="${x.date}">Resolve</button></div>`).join("")||"<p class='sub'>None – all clear 🌿</p>"}</div>
   <div class="card"><h2>Upcoming duties</h2>${up.map(x=>`<div class="st"><span class="nm">${dlabel(x.date)}</span><span>${esc(x.actualName)}${isSwapped(x)?" ↔":""}</span></div>`).join("")||"<p class='sub'>No upcoming duties. Generate a schedule from Monthly Roster.</p>"}</div>
   <div class="card"><h2>Duty distribution</h2>${rows.map(x=>`<div class="st"><span style="width:110px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><div style="flex:1"><div class="bar" style="width:${x.tot/mx*100}%;min-width:3px"></div></div><b>${x.tot}</b></div>`).join("")}</div>`;
 }
@@ -429,13 +557,13 @@ function openDay(date){
   const ov=document.createElement("div");ov.className="ov";document.body.appendChild(ov);
   const ym=date.slice(0,7),dw=DOW(date);let mode="main",f=null,pv=null,rec=null,sugId=null;
   const cnt=id=>Object.values(st.A).filter(x=>x.date.startsWith(ym)&&!x.voided&&x.type==="staff"&&x.actualStaffId===id).length;
-  const warn=id=>{const n=id?cnt(id):0;return n?`⚠ ${nameOf(id)} already has ${n} duty${n>1?"s":""} this month – their total will rise to ${n+1}.`:""};
-  const isOff=id=>st.O.some(o=>o.date===date&&o.staffId===id);
-  const opt=(s,sel,pre="")=>`<option value="${s.id}" ${s.id===sel?"selected":""}>${pre}${esc(s.name)}${isOff(s.id)?" (off)":""}</option>`;
+  const info=id=>offInfo(st.staff,st.O,date,id),isOff=id=>info(id).off;
+  const warn=id=>{const n=id?cnt(id):0;return(id&&isOff(id)?`⚠ ${nameOf(id)} is off on this date (${offLabel(info(id)).toLowerCase()}). `:"")+(n?`⚠ ${nameOf(id)} already has ${n} duty${n>1?"s":""} this month – their total will rise to ${n+1}.`:"")};
+  const opt=(s,sel,pre="")=>{const i=info(s.id);return`<option value="${s.id}" ${s.id===sel?"selected":""}>${pre}${esc(s.name)}${i.off?(i.weekly&&!i.extra?" (weekly off)":" (off)"):""}</option>`};
   const close=async()=>{ov.remove();await load();render()};
   const refresh=async()=>{await load();draw()};
   const draw=()=>{
-    const r=st.R[date]||{},a=st.A[date],live=a&&!a.voided,sw=live&&isSwapped(a),pend=live&&isPending(a,st.O),stt=r.status||"normal";
+    const r=st.R[date]||{},a=st.A[date],live=a&&!a.voided,sw=live&&isSwapped(a),pend=live&&isPending(a,st.O,st.staff),stt=r.status||"normal";
     if(!f)f={status:stt,name:r.holidayName||"",note:r.note||"",sup:!!r.cleanerSuppressed,sp:r.specialStaffId||""};
     let h=`<h3>${dlabel(date)} ${date.slice(0,4)}</h3>`;
     if(mode==="choice"){
@@ -447,7 +575,8 @@ function openDay(date){
       <div class="gl">${pv.rows.map(x=>`<div class="nw"><span>${dlabel(x.date)}</span><b>${esc(x.nw)}</b><small>was ${esc(x.old)}</small></div>`).join("")||"<p>No other dates change.</p>"}</div>
       <div class="row"><button class="btn" data-d="rfOk">Confirm re-flow</button><button class="btn ghost" data-d="back">Back</button></div>`;
     }else{
-      if(pend)h+=`<div class="ban" style="background:var(--bad-l)">⚠ <b>OFFDAY</b> – ${esc(a.actualName)} is off on this date. Originally assigned: <b>${esc(a.originalName)}</b>. Nothing changes until you confirm a replacement.</div>`;
+      if(pend){const pi=info(a.actualStaffId);h+=`<div class="ban" style="background:var(--bad-l)">⚠ <b>OFF</b> – ${esc(a.actualName)} is off on this date (${esc(offLabel(pi))}${pi.weekly?` – every ${WDF[dw]}`:""}). Originally assigned: <b>${esc(a.originalName)}</b>. The original assignment is kept; nothing changes until you approve a replacement.</div>`}
+      else{const ol=st.staff.filter(x=>x.active&&isOff(x.id));if(ol.length)h+=`<p class="sub" style="font-size:12px;margin:0 0 8px">Off on this date: ${ol.map(x=>esc(x.name)+(info(x.id).weekly&&!info(x.id).extra?" (weekly)":"")).join(", ")}</p>`}
       if(live){
         h+=`<p><b>Scheduled:</b> ${esc(a.originalName)}${sw?` → <b>Doing duty:</b> ${esc(a.actualName)} <span class="chip">↔ swapped</span>`:""}</p>`;
         if(a.type==="staff"){
@@ -480,7 +609,7 @@ function openDay(date){
       if(k==="swap"){
         const s=st.staff.find(x=>x.id===f.rep);if(!s)throw new Error("Choose a replacement first.");if(s.id===a.actualStaffId)throw new Error("That person is already on duty.");
         for(const w of st.W)if(w.date===date&&!w.undoneAt)await S.put("swaps",{...w,undoneAt:now,undoneNote:"replaced by a newer swap"});
-        if(s.id!==a.originalStaffId)await S.put("swaps",{date,originalStaffId:a.originalStaffId,originalName:a.originalName,replacementStaffId:s.id,replacementName:s.name,reason:(f.reason||"").trim(),createdAt:now,undoneAt:null});
+        if(s.id!==a.originalStaffId){const oi=info(a.actualStaffId);await S.put("swaps",{date,originalStaffId:a.originalStaffId,originalName:a.originalName,replacementStaffId:s.id,replacementName:s.name,reason:(f.reason||"").trim()||(oi.off?offLabel(oi):""),offType:oi.off?(oi.weekly&&oi.extra?"both":oi.weekly?"weekly":"extra"):null,createdAt:now,undoneAt:null})}
         await S.put("assignments",doSwap(a,s));f.rep=undefined;f.reason="";await refresh();return toast("Swap saved");
       }
       if(k==="undo"){for(const w of st.W)if(w.date===date&&!w.undoneAt)await S.put("swaps",{...w,undoneAt:now,undoneNote:"undone"});await S.put("assignments",undoSwap(a));f.rep=undefined;await refresh();return toast("Original assignment restored")}
@@ -519,7 +648,7 @@ document.addEventListener("click",e=>{
     const sid=$("#oStaff").value,from=$("#oFrom").value,to=$("#oTo").value||from,note=$("#oNote").value.trim();
     if(!sid)throw new Error("Choose a staff member.");if(!validDate(from))throw new Error("Choose a start date.");if(!validDate(to)||to<from)throw new Error("The end date can’t be before the start date.");
     let n=0,d=from;for(let i=0;i<400&&d<=to;i++){if(!st.O.some(o=>o.date===d&&o.staffId===sid)){await S.put("offdays",{staffId:sid,date:d,note});n++}const[y,m,dd]=d.split("-").map(Number);d=dd<DIM(y,m)?ISO(y,m,dd+1):addMonth(y+"-"+pad2(m),1)+"-01"}
-    toast(n+" offday(s) added");
+    {const dup=[];for(let d2=from,i=0;i<400&&d2<=to;i++){if(isWeeklyOff(st.staff.find(x=>x.id===sid),d2))dup.push(d2);const[y,m,dd]=d2.split("-").map(Number);d2=dd<DIM(y,m)?ISO(y,m,dd+1):addMonth(y+"-"+pad2(m),1)+"-01"}toast(n+" offday(s) added"+(dup.length?" – "+dup.length+" also fall on their weekly off":""))}
   });
   if(a==="offEdit")return(async()=>{const o=st.O.find(x=>x.id===+id),v=await ask("Edit offday","Enter the new date (YYYY-MM-DD).",{input:o.date,ok:"Save"});if(v===false)return;act(async()=>{if(!validDate(v))throw new Error("Please enter a valid date like 2026-12-07.");await S.put("offdays",{...o,date:v})})})();
   if(a==="offDel")return(async()=>{if(await ask("Delete this offday?","",{danger:1,ok:"Delete"}))act(()=>S.del("offdays",+id))})();
