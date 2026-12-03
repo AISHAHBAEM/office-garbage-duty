@@ -1,0 +1,67 @@
+OFFICE GARBAGE DUTY SCHEDULE - INSTALL GUIDE (Windows + Google Chrome)
+=====================================================================
+
+WHY "INSTALL APP" WAS MISSING
+Chrome only offers "Install" on a secure address: https:// or http://localhost.
+A file:// page (opened from Downloads) can never be installed. So the app must
+be opened through localhost, using the small server included in this folder.
+No internet, public hosting or domain is needed.
+
+FILES IN THIS FOLDER
+  index.html          the application
+  manifest.json       app name, icons, standalone mode
+  service-worker.js   makes it work offline
+  icons\              192x192, 512x512 and maskable icons
+  start.bat           double-click to start the local server
+  start-server.ps1    fallback server used if Python is not installed
+
+STEP 1 - START THE APP ON LOCALHOST
+1. Unzip the folder somewhere permanent (e.g. C:\GarbageDuty). Do not run it from inside the zip.
+2. Double-click  start.bat.
+   - A black window opens and Chrome/your browser opens http://localhost:8080
+   - Keep the black window open while installing.
+   - Windows may ask about firewall access: you can click Cancel; localhost does not need it.
+3. If your default browser is not Chrome, open Chrome and type:  http://localhost:8080
+
+STEP 2 - INSTALL IN GOOGLE CHROME
+1. Open http://localhost:8080 in Chrome and wait a few seconds.
+2. Click the Install icon at the right end of the address bar (a small screen with a
+   down arrow).   OR   click the three-dot menu > "Cast, save and share" >
+   "Install page as app..."  (older Chrome: "Install Office Garbage Duty Schedule").
+3. Click Install. The app opens in its own window with the bin icon.
+4. Optional: tick "Pin to taskbar" / "Create desktop shortcut".
+
+STEP 3 - OFFLINE USE
+After the first load the app files are saved by Chrome. You can then open the
+installed app any time WITHOUT start.bat and without internet.
+(start.bat is only needed for the very first install, or to re-install.)
+
+YOUR DATA  (IMPORTANT)
+Data is saved in Chrome's IndexedDB and belongs to ONE web address.
+  - http://localhost:8080  and  file:///C:/Users/.../Downloads/...html  are DIFFERENT
+    addresses, so the old file:// copy's staff/schedules are not visible here automatically.
+  - Always use exactly  http://localhost:8080  (same port 8080) so your data stays.
+  - The installed app and the Chrome tab at localhost:8080 share the same data.
+  - Do not clear "Cookies and other site data" for localhost in Chrome, or data is deleted.
+
+MOVING YOUR EXISTING DATA FROM THE file:// VERSION (nothing is deleted)
+1. Open your OLD file:// copy in Chrome > Settings > "Export backup".
+   Save the .json file (or copy the text from the box).
+2. Open the new app at http://localhost:8080 > Settings > paste or choose the file >
+   "Check backup" > "Replace data with this backup".
+   (A safety snapshot of the current data is taken automatically first.)
+3. Keep making backups regularly (Settings > Export backup).
+
+UPDATING THE APP LATER
+Replace index.html, then in service-worker.js change  garbage-duty-schedule-v1
+to v2 so Chrome refreshes its saved copy. Data is not affected.
+
+CHANGING THE ICON
+Replace the PNG files in the icons folder (same names and sizes), bump the
+version in service-worker.js, then uninstall and reinstall the app.
+
+TROUBLESHOOTING
+- "Install" still missing: make sure the address starts with http://localhost:8080
+  (not file://, not 127.0.0.1:other), reload with Ctrl+Shift+R, wait 5 seconds.
+  If the app is already installed, Chrome shows "Open in app" instead of Install.
+- "Port 8080 busy": close other copies of the black window, then run start.bat again.

@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Office Garbage Duty Schedule</title>
+<style>
+:root{--bg:#faf6ec;--card:#fffdf7;--ink:#3b4238;--mute:#7d8576;--line:#e6dfcc;--sage:#8fae8b;--sage-d:#6d8f69;--sage-l:#e4eedf;--blue:#9db8cf;--beige:#f1e8d4;--bad:#c2675c;--bad-l:#f8e3df;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.5 "Nunito","Segoe UI",system-ui,sans-serif}
+.wrap{display:flex;min-height:100vh;max-width:1100px;margin:0 auto}
+nav{width:220px;padding:20px 14px;flex-shrink:0}
+.brand{font-weight:800;font-size:17px;margin:0 8px 16px;line-height:1.2}.brand small{display:block;color:var(--mute);font-weight:600;font-size:12px}
+nav button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:9px 12px;border-radius:12px;font:inherit;cursor:pointer;margin-bottom:2px}
+nav button.on{background:var(--sage-l);font-weight:700}nav button[disabled]{color:var(--mute);cursor:default;opacity:.7}
+nav em{font-style:normal;font-size:10px;background:var(--beige);border-radius:8px;padding:1px 7px}
+main{flex:1;padding:20px;min-width:0}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:0 0 10px}.sub{color:var(--mute);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 2px 8px rgba(80,90,60,.06)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1;min-width:140px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 11px;width:100%}
+textarea{min-height:90px;font:12px/1.4 ui-monospace,monospace}
+label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin:8px 0 3px}
+.btn{border:0;background:var(--sage);color:#fff;font:inherit;font-weight:700;padding:8px 16px;border-radius:12px;cursor:pointer}
+.btn.ghost{background:var(--beige);color:var(--ink)}.btn.danger{background:var(--bad)}.btn.sm{padding:4px 10px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:default}
+.chip{display:inline-block;background:var(--sage-l);color:var(--sage-d);border-radius:20px;padding:2px 12px;font-weight:700;font-size:13px}
+.st{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}.st:last-child{border:0}
+.st .n{width:28px;height:28px;border-radius:50%;background:var(--beige);display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0}
+.st .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}.st.off .nm{color:var(--mute);text-decoration:line-through;font-weight:600}
+.st small{color:var(--mute)}
+.tg{width:42px;height:24px;border-radius:14px;border:0;background:var(--line);position:relative;cursor:pointer;flex-shrink:0}
+.tg:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.tg.on{background:var(--sage)}.tg.on:after{left:21px}
+.ban{background:var(--beige);border-radius:14px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.ok{color:var(--sage-d)}.no{color:var(--bad)}
+.ov{position:fixed;inset:0;background:rgba(40,45,35,.45);display:grid;place-items:center;z-index:50;padding:16px}
+.dlg{background:var(--card);border-radius:18px;padding:20px;max-width:380px;width:100%}.dlg h3{margin:0 0 6px}.dlg .row{justify-content:flex-end;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:20px;z-index:60;display:none;max-width:90%}
+@media(max-width:700px){.wrap{display:block}nav{width:auto;display:flex;overflow-x:auto;gap:4px;padding:10px}nav .brand{display:none}nav button{white-space:nowrap;width:auto;gap:6px}main{padding:12px}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cal>div{background:var(--card)}.cal .wd{text-align:center;font-size:11px;font-weight:800;padding:4px 0;background:var(--sage-l)}
+.cal .c{min-height:var(--rh,74px);padding:3px 4px;position:relative;min-width:0;overflow:hidden}.cal .c.e{background:var(--bg)}.cal .c[data-act]{cursor:pointer}
+.cal .c b{font-size:12px;display:block}.cal .nm{display:block;font-weight:700;font-size:12px;line-height:1.15;overflow-wrap:anywhere}.cal .nm.lg{font-size:10px}
+.cal .c i{display:block;font-style:normal;font-size:10px;color:var(--mute);line-height:1.1}
+.cal .cl{background:#e9f0f6}.cal .hol{background:var(--beige)}.cal .clo{background:repeating-linear-gradient(45deg,var(--beige),var(--beige) 5px,var(--card) 5px,var(--card) 10px)}.cal .sp{box-shadow:inset 0 0 0 2px var(--sage)}.cal .pend{box-shadow:inset 0 0 0 2px var(--bad)}
+.bds{position:absolute;top:2px;right:3px;display:flex;gap:3px;font-size:10px}.bds u{text-decoration:none}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:340px;overflow:auto}.gl>div{background:var(--bg);border-radius:10px;padding:5px 9px;display:flex;flex-direction:column;font-size:13px}.gl .nw{background:var(--sage-l)}.gl small{color:var(--mute)}
+.tb{width:100%;border-collapse:collapse}.tb th,.tb td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:14px}.tb .r{text-align:right}
+.bar{height:8px;border-radius:6px;background:var(--sage)}.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kp .card{margin:0 0 16px}.big{font-size:22px;font-weight:800;overflow-wrap:anywhere}
+.dlg.big{max-width:480px;max-height:92vh;overflow:auto;font-size:15px;font-weight:400}.pw{overflow-x:auto;padding:4px 0}
+#sheet{width:194mm;height:281mm;margin:0 auto;background:#fffdf8;color:#33402f;display:flex;flex-direction:column;padding:4mm 5mm;box-shadow:0 2px 12px rgba(0,0,0,.15);--rh:17mm;line-height:1.2}
+#sheet .ph{text-align:center;height:15mm}#sheet .ph h2{margin:0;font-size:16pt;letter-spacing:1.5px}#sheet .ph small{font-size:9pt;color:#78856f}
+#sheet .pm{margin-bottom:3mm}#sheet .pm h3{margin:0 0 1.5mm;font-size:12pt;text-align:center;background:#e4eedf;border-radius:3mm;padding:1mm}
+#sheet .cal{border-radius:0;border-color:#c9d6c3;background:#d8e0d2}#sheet .cal>.c,#sheet .cal>.c.e{background:#fffdf8}#sheet .cal>.wd{background:#e9f0e5;font-size:8pt;padding:1mm 0}#sheet .cal .c{padding:.8mm 1.2mm}
+#sheet .c b{font-size:8pt}#sheet .nm{font-size:9pt}#sheet .nm.lg{font-size:7.5pt}#sheet .c i{font-size:6.5pt;color:#6b7a62}
+#sheet .cal .c.cl{background:#eef3f8}#sheet .cal .c.hol{background:#f6efdc}#sheet .cal .c.clo{background:#f1ede2}#sheet .cal .c.sp{box-shadow:none}
+#sheet .pf{text-align:center;font-size:10pt;margin-top:auto}#sheet .sig{display:flex;justify-content:space-around;font-size:8pt;margin-top:3mm;color:#6b7a62}
+@page{size:A4 portrait;margin:8mm}
+@media print{nav,.noprint,#toast{display:none!important}html,body{background:#fff}.wrap{display:block;max-width:none}main{padding:0}.pw{overflow:visible;padding:0}#sheet{box-shadow:none;margin:0;height:280mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}nav button{justify-content:flex-start;gap:10px}nav button.on .ic{color:var(--sage-d)}
+</style><meta name="theme-color" content="#8fae8b"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icons/favicon-48.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Garbage Duty Schedule"></head><body>
+<div class="wrap"><nav id="nav"></nav><main id="app"></main></div><div id="toast"></div>
+<script>
+const APP="office-garbage-duty-roster",VER=1;
+const DEFS={settings:{keyPath:"key"},staff:{keyPath:"id"},dateRecords:{keyPath:"date"},offdays:{keyPath:"id",autoIncrement:true},assignments:{keyPath:"date"},swaps:{keyPath:"id",autoIncrement:true},months:{keyPath:"key"},snapshots:{keyPath:"id",autoIncrement:true}};
+const DATA=Object.keys(DEFS).filter(s=>s!=="snapshots");
+const SET0={officeName:"Our Office",cleanerLabel:"Cleaner",defaultStartStaffId:null};
+
+/* ---------- Storage + staff logic (UI-free, testable) ---------- */
+async function createStore(name){
+  const db=await new Promise((res,rej)=>{const r=indexedDB.open(name,1);r.onupgradeneeded=()=>{for(const[n,o]of Object.entries(DEFS))r.result.createObjectStore(n,o)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  const run=(s,mode,fn)=>new Promise((res,rej)=>{const t=db.transaction(s,mode);let out;const r=fn(t);if(r&&"onsuccess"in r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error("Transaction aborted"))});
+  const all=s=>run(s,"readonly",t=>t.objectStore(s).getAll());
+  const get=(s,k)=>run(s,"readonly",t=>t.objectStore(s).get(k));
+  const put=(s,v)=>run(s,"readwrite",t=>t.objectStore(s).put(v));
+  const putMany=(s,a)=>run(s,"readwrite",t=>{a.forEach(v=>t.objectStore(s).put(v))});
+  const del=(s,k)=>run(s,"readwrite",t=>t.objectStore(s).delete(k));
+  const pad=(n,l)=>String(n).padStart(l,"0");
+
+  const getSettings=async()=>{const o={...SET0};(await all("settings")).forEach(r=>o[r.key]=r.value);return o};
+  const setKey=(k,v)=>put("settings",{key:k,value:v});
+  const saveSettings=async p=>{const clean={officeName:String(p.officeName||"").trim().slice(0,60)||SET0.officeName,cleanerLabel:String(p.cleanerLabel||"").trim().slice(0,30)||SET0.cleanerLabel,defaultStartStaffId:p.defaultStartStaffId||null};for(const[k,v]of Object.entries(clean))await setKey(k,v);await touch("Settings changed")};
+
+  const live=async()=>(await all("staff")).filter(s=>!s.deleted).sort((a,b)=>a.seq-b.seq);
+  const reseq=async l=>{const ch=[];l.forEach((s,i)=>{if(s.seq!==i+1){s.seq=i+1;ch.push(s)}});if(ch.length)await putMany("staff",ch)};
+  const nextId=async()=>{const c=((await get("settings","staffCounter"))?.value||0)+1;await setKey("staffCounter",c);return"S"+pad(c,3)};
+  const cleanName=(n,list,selfId)=>{n=String(n??"").replace(/\s+/g," ").trim();if(!n)throw new Error("Please enter a name.");if(n.length>40)throw new Error("Name is too long (max 40 characters).");if(list.some(s=>s.id!==selfId&&s.name.toLowerCase()===n.toLowerCase()))throw new Error("Someone with that name already exists.");return n};
+
+  async function init(){
+    if((await get("settings","seeded"))?.value)return;
+    const rows=[];for(let i=1;i<=15;i++)rows.push({id:"S"+pad(i,3),name:"Staff "+pad(i,2),active:true,seq:i,deleted:false,createdAt:new Date().toISOString()});
+    await putMany("staff",rows);await setKey("staffCounter",15);await setKey("seeded",true);
+  }
+  async function addStaff(name,pos){
+    const l=await live();name=cleanName(name,l);const id=await nextId();
+    const p=Math.min(Math.max(parseInt(pos)||l.length+1,1),l.length+1);
+    l.splice(p-1,0,{id,name,active:true,seq:0,deleted:false,createdAt:new Date().toISOString()});
+    l.forEach((s,i)=>s.seq=i+1);await putMany("staff",l);await touch("Staff added");return id;
+  }
+  async function rename(id,name){const l=await live(),s=l.find(x=>x.id===id);if(!s)throw new Error("Staff not found.");s.name=cleanName(name,l,id);await put("staff",s);await touch("Staff renamed")}
+  async function setActive(id,v){const s=await get("staff",id);if(!s||s.deleted)throw new Error("Staff not found.");s.active=!!v;await put("staff",s);await touch("Staff status changed")}
+  async function move(id,dir){const l=await live(),i=l.findIndex(s=>s.id===id),j=i+dir;if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];await reseq(l);await touch("Rotation order changed")}
+  async function hasHistory(id){return(await all("assignments")).some(a=>a.originalStaffId===id||a.actualStaffId===id)||(await all("swaps")).some(w=>w.originalStaffId===id||w.replacementStaffId===id)}
+  async function deleteStaff(id){
+    const s=await get("staff",id);if(!s)throw new Error("Staff not found.");
+    await snapshot("Before deleting "+s.name);
+    let result;
+    if(await hasHistory(id)){s.deleted=true;s.active=false;s.seq=null;await put("staff",s);result="archived"}
+    else{await del("staff",id);for(const o of await all("offdays"))if(o.staffId===id)await del("offdays",o.id);result="deleted"}
+    await reseq(await live());return result;
+  }
+
+  const dump=async()=>{const d={};for(const s of DATA)d[s]=await all(s);return d};
+  async function snapshot(reason){
+    await put("snapshots",{createdAt:new Date().toISOString(),reason,data:await dump()});
+    const l=(await all("snapshots")).sort((a,b)=>a.id-b.id);
+    for(const r of l.slice(0,Math.max(0,l.length-5)))await del("snapshots",r.id);
+  }
+  async function touch(reason){const l=await all("snapshots");const last=Math.max(0,...l.map(r=>Date.parse(r.createdAt)));if(Date.now()-last>10*60*1000)await snapshot("Auto: "+reason)}
+  const replaceAll=d=>run(DATA,"readwrite",t=>{for(const s of DATA){const o=t.objectStore(s);o.clear();d[s].forEach(v=>o.put(v))}});
+  async function exportBackup(){const data=await dump();await setKey("lastBackupAt",new Date().toISOString());return JSON.stringify({app:APP,version:VER,exportedAt:new Date().toISOString(),data},null,1)}
+  function validate(text){
+    let o;try{o=JSON.parse(text)}catch{throw new Error("That isn’t a valid backup file (could not read it).")}
+    if(!o||o.app!==APP||typeof o.version!=="number")throw new Error("That isn’t a Garbage Duty Roster backup.");
+    if(o.version>VER)throw new Error("This backup comes from a newer version of the app.");
+    const d=o.data;if(!d||typeof d!=="object")throw new Error("The backup contains no data.");
+    for(const s of DATA)if(!Array.isArray(d[s]))throw new Error("The backup is missing “"+s+"”.");
+    const ids=new Set();for(const s of d.staff){if(!s||!s.id||typeof s.name!=="string"||ids.has(s.id))throw new Error("The staff records in the backup are invalid.");ids.add(s.id)}
+    return{data:d,exportedAt:o.exportedAt,summary:{staff:d.staff.filter(s=>!s.deleted).length,assignments:d.assignments.length,swaps:d.swaps.length,offdays:d.offdays.length,months:d.months.length}};
+  }
+  async function importBackup(text){const v=validate(text);await snapshot("Before import");await replaceAll(v.data);return v.summary}
+  async function restore(id){const s=await get("snapshots",id);if(!s)throw new Error("Snapshot not found.");const d=s.data;await snapshot("Before restore");await replaceAll(d)}
+  return{init,live,all,get,put,del,getSettings,saveSettings,setKey,addStaff,rename,setActive,move,deleteStaff,snapshot,exportBackup,validate,importBackup,restore,close:()=>db.close()};
+}
+
+/* ---------- Built-in self-tests (run on a separate scratch database) ---------- */
+async function runTests(){
+  const N="ogdr-selftest",out=[];
+  const t=async(n,f)=>{try{await f();out.push([1,n])}catch(e){out.push([0,n+" — "+e.message])}};
+  const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error((m||"")+" expected "+JSON.stringify(b)+", got "+JSON.stringify(a))};
+  const rej=async(f,m)=>{try{await f()}catch{return}throw new Error(m)};
+  const wipe=()=>new Promise(r=>{const q=indexedDB.deleteDatabase(N);q.onsuccess=q.onerror=q.onblocked=()=>r()});
+  await wipe();let X=await createStore(N);await X.init();
+  const names=async()=>(await X.live()).map(s=>s.name);
+  const asg={date:"2026-01-05",type:"staff",originalStaffId:"S001",originalName:"Staff 01",actualStaffId:"S001",actualName:"Staff 01",source:"rotation"};
+  await X.put("assignments",asg);
+  await t("Starts with 15 active staff, order 1–15",async()=>{const l=await X.live();eq(l.length,15);eq(l.map(s=>s.seq),[...Array(15)].map((_,i)=>i+1));eq(l.filter(s=>s.active).length,15)});
+  await t("Data survives closing and reopening the database",async()=>{X.close();X=await createStore(N);await X.init();eq((await X.live()).length,15,"staff");eq((await X.get("assignments","2026-01-05")).actualName,"Staff 01")});
+  await t("Add staff at position 3 – order is contiguous, others keep relative order",async()=>{const id=await X.addStaff("Aisyah",3);const l=await X.live();eq(l.length,16);eq(l[2].name,"Aisyah");eq(l[2].id,id);eq(l.map(s=>s.seq),[...Array(16)].map((_,i)=>i+1));eq(l[0].name,"Staff 01");eq(l[3].name,"Staff 03")});
+  await t("Adding staff does not change existing assignments",async()=>eq(await X.get("assignments","2026-01-05"),asg));
+  await t("Rename keeps the historical name on past assignments",async()=>{await X.rename("S001","Ali");eq((await X.live())[0].name,"Ali");eq((await X.get("assignments","2026-01-05")).actualName,"Staff 01")});
+  await t("Rejects empty, over-long and duplicate names",async()=>{await rej(()=>X.addStaff("  "),"empty accepted");await rej(()=>X.addStaff("x".repeat(41)),"long accepted");await rej(()=>X.addStaff("aisyah"),"duplicate accepted");await rej(()=>X.rename("S002","ALI"),"duplicate rename accepted")});
+  await t("Deactivate / reactivate changes the active count only",async()=>{await X.setActive("S002",false);let l=await X.live();eq(l.length,16);eq(l.filter(s=>s.active).length,15);await X.setActive("S002",true);eq((await X.live()).filter(s=>s.active).length,16)});
+  await t("Move up / down reorders and stays contiguous",async()=>{const before=await names();await X.move("S001",1);let l=await X.live();eq(l[0].name,before[1]);eq(l[1].name,"Ali");await X.move("S001",-1);eq(await names(),before);await X.move("S001",-1);eq(await names(),before,"top edge")});
+  await t("Deleting staff with no history removes them completely",async()=>{const id=await X.addStaff("Temp");await X.put("offdays",{staffId:id,date:"2026-02-01"});eq(await X.deleteStaff(id),"deleted");eq(await X.get("staff",id),undefined);eq((await X.all("offdays")).filter(o=>o.staffId===id).length,0)});
+  await t("Deleting staff with history archives them; history stays intact",async()=>{const n=(await X.live()).length;eq(await X.deleteStaff("S001"),"archived");eq((await X.live()).length,n-1);eq((await X.get("staff","S001")).deleted,true);eq(await X.get("assignments","2026-01-05"),asg);eq((await X.live()).map(s=>s.seq),[...Array(n-1)].map((_,i)=>i+1))});
+  await t("Snapshots are kept, and pruned to the latest 5",async()=>{for(let i=0;i<7;i++)await X.snapshot("test "+i);const s=await X.all("snapshots");eq(s.length,5);eq(s[4].reason,"test 6")});
+  await t("Settings save and reload",async()=>{await X.saveSettings({officeName:"  Sunny Office ",cleanerLabel:"",defaultStartStaffId:"S005"});const s=await X.getSettings();eq([s.officeName,s.cleanerLabel,s.defaultStartStaffId],["Sunny Office","Cleaner","S005"])});
+  let backup;
+  await t("Export then import round-trips all data",async()=>{backup=await X.exportBackup();const before=await X.live();await X.addStaff("Extra");await X.importBackup(backup);eq(await X.live(),before)});
+  await t("Invalid backups are rejected and data stays untouched",async()=>{const before=await X.live();for(const bad of["not json","{}",JSON.stringify({app:"other",version:1,data:{}}),JSON.stringify({app:APP,version:1,data:{staff:[]}}),JSON.stringify({app:APP,version:99,data:{}})])await rej(()=>X.importBackup(bad),"accepted: "+bad.slice(0,20));eq(await X.live(),before)});
+  await t("Restoring a snapshot brings back older data",async()=>{await X.snapshot("restore point");const sn=(await X.all("snapshots")).pop();const before=await X.live();await X.addStaff("Later");await X.restore(sn.id);eq(await X.live(),before)});
+  X.close();await wipe();return out;
+}
+
+/* ===ENGINE=== */
+const pad2=n=>String(n).padStart(2,"0"),ISO=(y,m,d)=>y+"-"+pad2(m)+"-"+pad2(d),DIM=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+const DOW=i=>{const[y,m,d]=i.split("-").map(Number);return new Date(Date.UTC(y,m-1,d)).getUTCDay()};
+const addMonth=(ym,n)=>{let[y,m]=ym.split("-").map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12+12)%12+1;return y+"-"+pad2(m)};
+const daysOf=ym=>{const[y,m]=ym.split("-").map(Number);return[...Array(DIM(y,m))].map((_,i)=>ISO(y,m,i+1))};
+const NOW=new Date(),TODAY=ISO(NOW.getFullYear(),NOW.getMonth()+1,NOW.getDate());
+const MN=ym=>{const[y,m]=ym.split("-").map(Number);return new Date(Date.UTC(y,m-1,1)).toLocaleString("en-GB",{month:"long",year:"numeric",timeZone:"UTC"})};
+const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const activeOf=s=>s.filter(x=>!x.deleted&&x.active).sort((a,b)=>a.seq-b.seq);
+const nextAfter=(s,p)=>{const l=activeOf(s);return l.find(x=>x.seq>p)||l[0]};
+const ptrOf=(s,a)=>{const x=s.find(q=>q.id===a.originalStaffId&&!q.deleted);return x?x.seq:a.originalSeq};
+const mkA=(date,s,source)=>({date,type:"staff",originalStaffId:s.id,originalName:s.name,originalSeq:s.seq,actualStaffId:s.id,actualName:s.name,source});
+const cleanerA=(date,label)=>({date,type:"cleaner",originalStaffId:null,originalName:label,originalSeq:null,actualStaffId:null,actualName:label,source:"rotation"});
+const isSwapped=a=>a.type==="staff"&&a.actualStaffId!==a.originalStaffId;
+const doSwap=(a,s)=>({...a,actualStaffId:s.id,actualName:s.name});
+const undoSwap=a=>({...a,actualStaffId:a.originalStaffId,actualName:a.originalName});
+const isPending=(a,O)=>!!a&&!a.voided&&a.type==="staff"&&O.some(o=>o.date===a.date&&o.staffId===a.actualStaffId);
+const lastRot=(A,before)=>Object.keys(A).filter(d=>d<before&&A[d].type==="staff"&&A[d].source==="rotation"&&!A[d].voided).sort().pop();
+
+function plan(ym,A,R,staff,startId,label){
+  if(!activeOf(staff).length)throw new Error("There are no active staff to schedule.");
+  const prev=lastRot(A,ym+"-01");
+  let ptr=prev?ptrOf(staff,A[prev]):(()=>{const s=staff.find(x=>x.id===startId&&!x.deleted);return s?s.seq-1:0})();
+  const rows=[],add=[];
+  for(const d of daysOf(ym)){
+    const r=R[d]||{},ex=A[d],live=ex&&!ex.voided;
+    if(DOW(d)===0){ // Sunday: Cleaner, even on holidays; only suppressed when Closed + Cleaner Suppressed
+      if(!ex&&!(r.status==="closed"&&r.cleanerSuppressed)){const a=cleanerA(d,label);add.push(a);rows.push([d,a])}else rows.push([d,live?ex:null]);
+      continue;
+    }
+    if((r.status||"normal")!=="normal"){rows.push([d,null]);continue}
+    if(live){if(ex.type==="staff"&&ex.source==="rotation")ptr=ptrOf(staff,ex);rows.push([d,ex]);continue}
+    const s=nextAfter(staff,ptr);ptr=s.seq;const a=mkA(d,s,"rotation");add.push(a);rows.push([d,a]);
+  }
+  return{rows,add};
+}
+// Eligible replacements in rotation order after the original person (skips inactive, original, and anyone off that day)
+function suggest(staff,O,date,origId,origSeq){
+  const act=activeOf(staff),off=new Set(O.filter(o=>o.date===date).map(o=>o.staffId));
+  const k=origSeq??0,ord=[...act.filter(s=>s.seq>k),...act.filter(s=>s.seq<=k)];
+  return ord.filter(s=>s.id!==origId&&!off.has(s.id));
+}
+// Re-flow: only original rotation assignments change; swapped / special / manual dates are preserved
+function reflow(from,A,R,staff,lastYm){
+  if(!activeOf(staff).length)throw new Error("There are no active staff to schedule.");
+  const b=lastRot(A,from);let ptr=b?ptrOf(staff,A[b]):0;const ch=[],rows=[];let locked=0;
+  for(let ym=from.slice(0,7);ym<=lastYm;ym=addMonth(ym,1))for(const d of daysOf(ym)){
+    if(d<from||DOW(d)===0)continue;
+    if(((R[d]||{}).status||"normal")!=="normal")continue;
+    const a=A[d];
+    if(a&&!a.voided&&(a.source!=="rotation"||isSwapped(a))){if(a.source==="rotation"){ptr=ptrOf(staff,a);locked++}else locked++;continue}
+    const s=nextAfter(staff,ptr);ptr=s.seq;
+    if(!a||a.voided||a.originalStaffId!==s.id){ch.push(mkA(d,s,"rotation"));rows.push({date:d,old:a&&!a.voided?a.actualName:"—",nw:s.name})}
+  }
+  return{ch,rows,locked};
+}
+function stats(ym,A){
+  const m={},g=(id,n)=>m[id]??={id,name:n,orig:0,rep:0,tot:0};
+  for(const d of daysOf(ym)){const a=A[d];if(!a||a.voided||a.type!=="staff")continue;
+    g(a.originalStaffId,a.originalName).orig++;const x=g(a.actualStaffId,a.actualName);x.tot++;if(isSwapped(a))x.rep++}
+  return Object.values(m);
+}
+function engineTests(){
+  const out=[],t=(n,f)=>{try{f();out.push([1,n])}catch(e){out.push([0,n+" — "+e.message])}};
+  const eq=(a,b,m)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw new Error((m||"")+" expected "+JSON.stringify(b)+", got "+JSON.stringify(a))};
+  const staff=[...Array(15)].map((_,i)=>({id:"S"+(i+1),name:"Staff "+pad2(i+1),active:true,deleted:false,seq:i+1}));
+  const rowOf=(p,d)=>p.rows.find(r=>r[0]===d)[1];
+  const duty=p=>p.rows.map(r=>r[1]).filter(a=>a&&a.type==="staff");
+  const A={};const jan=plan("2026-01",A,{},staff,null,"Cleaner");jan.add.forEach(a=>A[a.date]=a);
+  t("TEST 1 – January, 15 staff: 27 Mon–Sat duties, Cleaner every Sunday, fair, no repeats in a row",()=>{
+    const d=duty(jan);eq(d.length,27);eq(jan.rows.filter(r=>DOW(r[0])===0).every(r=>r[1]&&r[1].type==="cleaner"),true,"sundays");
+    const c={};d.forEach(a=>c[a.originalStaffId]=(c[a.originalStaffId]||0)+1);const v=Object.values(c);eq(Math.max(...v)-Math.min(...v)<=1,true,"fair");
+    for(let i=1;i<d.length;i++)if(d[i].originalStaffId===d[i-1].originalStaffId)throw new Error("repeat at "+d[i].date)});
+  const feb=plan("2026-02",A,{},staff,null,"Cleaner");feb.add.forEach(a=>A[a.date]=a);
+  t("TEST 2 – February continues from January (Staff 13 follows Staff 12)",()=>eq(rowOf(feb,"2026-02-02").originalStaffId,"S13"));
+  t("TEST 3 – Offday: next eligible is suggested, skipping staff also off",()=>eq(suggest(staff,[{date:"2026-02-03",staffId:"S2"}],"2026-02-03","S1",1)[0].id,"S3"));
+  const d7="2026-01-07",B={...A,[d7]:doSwap(A[d7],staff[9])};
+  t("TEST 4 – Swap changes one date only; original stays recorded",()=>{eq(Object.keys(A).filter(k=>k!==d7&&B[k]!==A[k]),[]);eq(B[d7].originalName,A[d7].originalName);eq(B[d7].actualName,"Staff 10")});
+  t("TEST 5 – Undo restores the original assignment",()=>eq(undoSwap(B[d7]),A[d7]));
+  const base=plan("2026-02",{},{},staff,null,"Cleaner");
+  t("TEST 6 – Public holiday: no duty, rotation pauses (next day gets the skipped person)",()=>{const p=plan("2026-02",{},{"2026-02-03":{status:"holiday"}},staff,null,"Cleaner");eq(rowOf(p,"2026-02-03"),null);eq(rowOf(p,"2026-02-04").originalStaffId,rowOf(base,"2026-02-03").originalStaffId)});
+  t("TEST 7 – Office Closed: no duty assigned",()=>eq(rowOf(plan("2026-02",{},{"2026-02-03":{status:"closed"}},staff,null,"Cleaner"),"2026-02-03"),null));
+  t("TEST 8 – Special Working Day: left for manual assignment, rotation not consumed",()=>{const p=plan("2026-02",{},{"2026-02-03":{status:"special"}},staff,null,"Cleaner");eq(rowOf(p,"2026-02-03"),null);eq(rowOf(p,"2026-02-04").originalStaffId,rowOf(base,"2026-02-03").originalStaffId)});
+  const staff16=[...staff,{id:"S16",name:"New",active:true,deleted:false,seq:16}];
+  t("TEST 9 – New staff: history unchanged, future rotation includes them",()=>{eq(plan("2026-01",A,{},staff16,null,"Cleaner").add.length,0);const m=plan("2026-03",A,{},staff16,null,"Cleaner");eq(duty(m).some(a=>a.originalStaffId==="S16"),true)});
+  t("TEST 11 – Weeks start Sunday; 28/29/30/31-day months and leap years",()=>{eq(DOW("2026-02-01"),0);eq(DOW("2024-02-29"),4);eq([DIM(2026,2),DIM(2028,2),DIM(2026,4),DIM(2026,1)],[28,29,30,31]);eq(DIM(1900,2),28);eq(DIM(2000,2),29)});
+  t("Sunday rules – Cleaner stays on a holiday; suppressed only for Closed + Cleaner Suppressed",()=>{eq(rowOf(plan("2026-01",{},{"2026-01-04":{status:"holiday"}},staff,null,"Cleaner"),"2026-01-04").type,"cleaner");eq(rowOf(plan("2026-01",{},{"2026-01-04":{status:"closed",cleanerSuppressed:true}},staff,null,"Cleaner"),"2026-01-04"),null);eq(rowOf(plan("2026-01",{},{"2026-01-04":{status:"closed"}},staff,null,"Cleaner"),"2026-01-04").type,"cleaner")});
+  t("Re-flow – only original rotation dates change; swapped dates preserved",()=>{const A2={...A,"2026-01-07":{...A["2026-01-07"],voided:true},"2026-01-09":doSwap(A["2026-01-09"],staff[14])};
+    const r=reflow("2026-01-07",A2,{"2026-01-07":{status:"holiday"}},staff,"2026-01");const ds=r.rows.map(x=>x.date);
+    eq(ds.includes("2026-01-08"),true);eq(ds.includes("2026-01-09"),false);eq(ds.includes("2026-01-07"),false);eq(r.locked,1);eq(r.rows[0].nw,"Staff 06")});
+  t("Statistics – original vs replacement vs total",()=>{const s=stats("2026-01",B),x=s.find(q=>q.id==="S10");eq(x.rep,1);eq(x.tot,x.orig+1);const y=s.find(q=>q.id===A[d7].originalStaffId);eq(y.tot,y.orig-1)});
+  return out;
+}
+/* ===END=== */
+
+/* ---------- UI ---------- */
+let S,st={page:"dash",ym:TODAY.slice(0,7),p1:TODAY.slice(0,7),p2:addMonth(TODAY.slice(0,7),1),gen:null,A:{},R:{},O:[],W:[],M:{},staff:[],archived:0,settings:{},snaps:[],tests:null,running:false,exp:"",imp:"",impInfo:null,persisted:null};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=iso=>iso?new Date(iso).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}):"never";
+function toast(m,bad){const e=$("#toast");e.textContent=m;e.style.background=bad?"var(--bad)":"";e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3200)}
+function ask(title,msg,o={}){return new Promise(res=>{const d=document.createElement("div");d.className="ov";d.innerHTML=`<div class="dlg"><h3>${esc(title)}</h3><p>${esc(msg||"")}</p>${o.input!==undefined?`<input id="dI" value="${esc(o.input)}" maxlength="60">`:""}<div class="row"><button class="btn ghost" data-v="0">Cancel</button><button class="btn ${o.danger?"danger":""}" data-v="1">${esc(o.ok||"OK")}</button></div></div>`;document.body.appendChild(d);const i=d.querySelector("#dI");if(i){i.focus();i.select()}const done=v=>{const r=v&&i?i.value:v;d.remove();res(r)};d.onclick=e=>{const b=e.target.closest("[data-v]");if(b)done(b.dataset.v==="1");else if(e.target===d)done(false)};if(i)i.onkeydown=e=>{if(e.key==="Enter")done(true)}})}
+
+const NAV=[["dash","Dashboard",`<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>`],["roster","Monthly Roster",`<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>`],["staff","Staff Management",`<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.8a3.5 3.5 0 010 6.4M18 14.8c1.9.7 3.2 2.4 3.6 5"/>`],["off","Offday & Holidays",`<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>`],["swaps","Swap History",`<path d="M4 8h14l-3-3M20 16H6l3 3"/>`],["stats","Duty Statistics",`<path d="M5 20V10M12 20V4M19 20v-7"/>`],["print","Print / Export PDF",`<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7" rx="1"/>`],["settings","Settings",`<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>`]];
+async function load(){const all=await S.all("staff");st.staff=all.filter(s=>!s.deleted).sort((a,b)=>a.seq-b.seq);st.archived=all.length-st.staff.length;st.settings=await S.getSettings();st.snaps=(await S.all("snapshots")).sort((a,b)=>b.id-a.id);st.lastBackup=(await S.get("settings","lastBackupAt"))?.value;st.A=Object.fromEntries((await S.all("assignments")).map(a=>[a.date,a]));st.R=Object.fromEntries((await S.all("dateRecords")).map(r=>[r.date,r]));st.O=await S.all("offdays");st.W=await S.all("swaps");st.M=Object.fromEntries((await S.all("months")).map(r=>[r.key,r]))}
+const act=async f=>{try{await f();await load();render()}catch(e){toast(e.message||String(e),1)}};
+
+function render(){
+  $("#nav").innerHTML=`<div class="brand">🌿 Garbage Duty Roster<small>${esc(st.settings.officeName)}</small></div>`+NAV.map(([k,l,s])=>`<button data-act="go" data-k="${k}" class="${st.page===k?"on":""}" ><svg class="ic" viewBox="0 0 24 24">${s}</svg><span>${l}</span></button>`).join("");
+  $("#app").innerHTML=(VIEWS[st.page]||staffView)();
+}
+function staffView(){
+  const n=st.staff.length,a=st.staff.filter(s=>s.active).length;
+  return`<h1>Staff Management</h1><p class="sub">Only active staff join the rotation. Order below is the rotation order.</p>
+  <div class="card"><div class="row"><span class="chip">${a} active</span><span class="chip" style="background:var(--beige);color:var(--ink)">${n} total</span></div></div>
+  <div class="card"><h2>Add staff</h2><div class="row"><div class="grow"><label>Name</label><input id="newName" maxlength="40" placeholder="e.g. Aisyah"></div>
+  <div class="grow"><label>Position in rotation</label><select id="newPos">${st.staff.map((s,i)=>`<option value="${i+1}">Before #${i+1} ${esc(s.name)}</option>`).join("")}<option value="${n+1}" selected>At the end</option></select></div>
+  <div style="align-self:flex-end"><button class="btn" data-act="add">Add</button></div></div></div>
+  <div class="card"><h2>Rotation order</h2>${st.staff.map((s,i)=>`<div class="st ${s.active?"":"off"}"><span class="n">${s.seq}</span><span class="nm">${esc(s.name)}${s.active?"":" <small>(inactive)</small>"}</span>
+  <button class="btn ghost sm" data-act="up" data-id="${s.id}" ${i===0?"disabled":""} aria-label="Move up">↑</button><button class="btn ghost sm" data-act="down" data-id="${s.id}" ${i===n-1?"disabled":""} aria-label="Move down">↓</button>
+  <button class="tg ${s.active?"on":""}" data-act="toggle" data-id="${s.id}" aria-label="Toggle active"></button>
+  <button class="btn ghost sm" data-act="rename" data-id="${s.id}">Edit</button><button class="btn ghost sm" data-act="del" data-id="${s.id}">Delete</button></div>`).join("")||"<p class='sub'>No staff yet.</p>"}
+  ${st.archived?`<p class="sub" style="margin:10px 0 0">${st.archived} former staff kept in history only.</p>`:""}</div>`;
+}
+function settingsView(){
+  const s=st.settings,old=!st.lastBackup||Date.now()-Date.parse(st.lastBackup)>30*864e5;
+  return`<h1>Settings</h1><p class="sub">Everything is stored privately in this browser.</p>
+  ${old?`<div class="ban">💾 ${st.lastBackup?"Last backup was over 30 days ago.":"You haven’t made a backup yet."} Export one below to stay safe.</div>`:""}
+  <div class="card"><h2>Roster</h2><label>Office name</label><input id="sOff" value="${esc(s.officeName)}" maxlength="60">
+  <label>Cleaner label (Sundays)</label><input id="sCl" value="${esc(s.cleanerLabel)}" maxlength="30">
+  <label>Default starting staff</label><select id="sSt"><option value="">First in rotation</option>${st.staff.map(x=>`<option value="${x.id}" ${x.id===s.defaultStartStaffId?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+  <div class="row" style="margin-top:8px"><div class="grow"><label>Week starts</label><input value="Sunday" disabled></div><div class="grow"><label>Paper</label><input value="A4" disabled></div><div class="grow"><label>Orientation</label><input value="Portrait" disabled></div><div class="grow"><label>Print layout</label><input value="Two months per page" disabled></div></div>
+  <p class="sub" style="margin:8px 0">Rotation order is managed on the Staff Management page.</p><button class="btn" data-act="saveSet">Save settings</button></div>
+  <div class="card"><h2>Backup</h2><p class="sub" style="margin-bottom:8px">Last export: ${fmt(st.lastBackup)}</p>
+  <div class="row"><button class="btn" data-act="export">Export backup</button><button class="btn ghost" data-act="copy">Copy</button></div>
+  ${st.exp?`<label>Backup text (save it as a .json file if the download is blocked)</label><textarea id="expT" readonly>${esc(st.exp)}</textarea>`:""}
+  <label style="margin-top:14px">Import backup</label><input type="file" id="impF" accept=".json,application/json"><label>…or paste backup text</label><textarea id="impT">${esc(st.imp)}</textarea>
+  <div class="row" style="margin-top:8px"><button class="btn ghost" data-act="check">Check backup</button>${st.impInfo?`<button class="btn danger" data-act="doImport">Replace data with this backup</button>`:""}</div>
+  ${st.impInfo?`<p class="ok">✓ Valid backup from ${fmt(st.impInfo.exportedAt)}: ${st.impInfo.summary.staff} staff, ${st.impInfo.summary.months} months, ${st.impInfo.summary.assignments} assignments, ${st.impInfo.summary.swaps} swaps. A snapshot of your current data is saved first.</p>`:""}</div>
+  <div class="card"><h2>Automatic snapshots (last 5)</h2>${st.snaps.map(x=>`<div class="st"><span class="nm" style="font-weight:600">${fmt(x.createdAt)}<br><small>${esc(x.reason)} · ${x.data.staff.filter(q=>!q.deleted).length} staff</small></span><button class="btn ghost sm" data-act="restore" data-id="${x.id}">Restore</button></div>`).join("")||"<p class='sub'>None yet – one is saved before deletes and imports, and while you work.</p>"}
+  <div style="margin-top:10px"><button class="btn ghost" data-act="snap">Save snapshot now</button></div></div>
+  <div class="card"><h2>Storage</h2><p>Persistent storage: <b class="${st.persisted?"ok":"no"}">${st.persisted===null?"checking…":st.persisted?"granted":"not granted (browser may clear data – keep backups)"}</b></p></div>
+  <div class="card"><h2>Self-tests</h2><p class="sub" style="margin-bottom:8px">Runs on a temporary scratch database. Your real data is not touched.</p><button class="btn" data-act="test" ${st.running?"disabled":""}>${st.running?"Running…":"Run tests"}</button>
+  ${st.tests?`<p><b class="${st.tests.every(r=>r[0])?"ok":"no"}">${st.tests.filter(r=>r[0]).length}/${st.tests.length} passed</b></p>${st.tests.map(r=>`<div class="${r[0]?"ok":"no"}">${r[0]?"✓":"✗"} ${esc(r[1])}</div>`).join("")}`:""}</div>`;
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;const id=b.dataset.id,a=b.dataset.act;
+  if(a==="go"){st.page=b.dataset.k;render();return}
+  if(a==="add")return act(async()=>{await S.addStaff($("#newName").value,$("#newPos").value);toast("Staff added")});
+  if(a==="up"||a==="down")return act(()=>S.move(id,a==="up"?-1:1));
+  if(a==="toggle")return act(()=>S.setActive(id,!st.staff.find(s=>s.id===id).active));
+  if(a==="rename")return(async()=>{const s=st.staff.find(x=>x.id===id),v=await ask("Edit name","Past schedules keep the name they were made with.",{input:s.name,ok:"Save"});if(v===false)return;act(()=>S.rename(id,v))})();
+  if(a==="del")return(async()=>{const s=st.staff.find(x=>x.id===id),v=await ask("Delete "+s.name+"?","If they appear in any schedule they are archived (history stays intact); otherwise they are removed. A snapshot is saved first.",{danger:1,ok:"Delete"});if(!v)return;act(async()=>toast((await S.deleteStaff(id))==="archived"?"Archived – history kept":"Deleted"))})();
+  if(a==="saveSet")return act(async()=>{await S.saveSettings({officeName:$("#sOff").value,cleanerLabel:$("#sCl").value,defaultStartStaffId:$("#sSt").value});toast("Settings saved")});
+  if(a==="export")return act(async()=>{st.exp=await S.exportBackup();try{const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([st.exp],{type:"application/json"}));l.download="garbage-duty-roster-backup-"+new Date().toISOString().slice(0,10)+".json";l.click()}catch{}toast("Backup ready")});
+  if(a==="copy")return(async()=>{if(!st.exp)st.exp=await S.exportBackup();try{await navigator.clipboard.writeText(st.exp);toast("Copied")}catch{toast("Copy blocked – select the text below",1)}await load();render()})();
+  if(a==="check")return act(async()=>{st.imp=$("#impT").value;st.impInfo=null;st.impInfo=S.validate(st.imp);toast("Backup looks good")});
+  if(a==="doImport")return(async()=>{const v=await ask("Replace all data?","Current staff, schedules and history will be replaced by the backup. A snapshot of today’s data is saved first so you can undo.",{danger:1,ok:"Replace"});if(!v)return;act(async()=>{await S.importBackup(st.imp);st.impInfo=null;st.imp="";toast("Backup imported")})})();
+  if(a==="snap")return act(async()=>{await S.snapshot("Manual snapshot");toast("Snapshot saved")});
+  if(a==="restore")return(async()=>{const v=await ask("Restore this snapshot?","Your current data is snapshotted first.",{danger:1,ok:"Restore"});if(!v)return;act(async()=>{await S.restore(+id);toast("Restored")})})();
+  if(a==="test"){st.running=true;st.tests=null;render();runTests().then(r=>{st.tests=[...r,...engineTests()]}).catch(er=>{st.tests=[[0,"Test run failed: "+er.message]]}).finally(()=>{st.running=false;render()})}
+});
+const dlabel=d=>{const[y,m,dd]=d.split("-").map(Number);return WD[DOW(d)]+" "+dd+" "+new Date(Date.UTC(y,m-1,1)).toLocaleString("en-GB",{month:"short",timeZone:"UTC"})};
+const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&(()=>{const[y,m,d]=s.split("-").map(Number);return m>=1&&m<=12&&d>=1&&d<=DIM(y,m)})();
+const nameOf=id=>(st.staff.find(s=>s.id===id)||{name:"(former staff)"}).name;
+const normalRec=date=>({date,status:"normal",holidayName:"",note:"",cleanerSuppressed:false,specialStaffId:""});
+const STL={holiday:"Public Holiday",closed:"Office Closed",special:"Special Working Day"};
+
+async function commitDay(date,rec,reflowCh){
+  const a=st.A[date],ns=rec.status,dw=DOW(date);
+  if(ns==="normal"&&!rec.note)await S.del("dateRecords",date);else await S.put("dateRecords",rec);
+  if(a){
+    if(ns==="holiday"||ns==="closed"){
+      if(dw===0){if(rec.cleanerSuppressed&&a.type==="cleaner")await S.put("assignments",{...a,voided:true});else if(a.voided&&a.type==="cleaner")await S.put("assignments",{...a,voided:false})}
+      else if(!a.voided)await S.put("assignments",{...a,voided:true});
+    }else if(ns==="normal"){
+      if(a.source==="special")await S.del("assignments",date);
+      else if(a.voided)await S.put("assignments",{...a,voided:false});
+    }
+  }
+  if(ns==="special"){const s=st.staff.find(x=>x.id===rec.specialStaffId);if(s)await S.put("assignments",mkA(date,s,"special"))}
+  for(const c of reflowCh||[])await S.put("assignments",c);
+}
+
+function gridHTML(ym,scr){
+  const[y,m]=ym.split("-").map(Number),lead=DOW(ym+"-01"),n=DIM(y,m);
+  let h='<div class="cal">'+WD.map(d=>`<div class="wd">${d.toUpperCase()}</div>`).join("");
+  for(let i=0;i<42;i++){
+    if(scr&&i>=lead+n&&i%7===0)break;
+    const dn=i-lead+1;if(dn<1||dn>n){h+='<div class="c e"></div>';continue}
+    const d=ISO(y,m,dn),r=st.R[d]||{},a=st.A[d],s=r.status||"normal",live=a&&!a.voided;let cl="",lab="",bd="";
+    if(live&&a.type==="cleaner")cl+=" cl";
+    if(s==="holiday"){cl+=" hol";lab=r.holidayName||"Public Holiday"}
+    if(s==="closed"){cl+=" clo";lab=r.holidayName||"Office Closed"}
+    if(s==="special"){cl+=" sp";lab=r.holidayName||"Special Working Day"}
+    if(scr){
+      if(live&&isSwapped(a))bd+='<u title="Manually swapped">↔</u>';
+      if(live&&isPending(a,st.O)){cl+=" pend";bd+='<u title="Offday – replacement pending">⚠</u>'}
+      const off=st.O.filter(o=>o.date===d);if(off.length)bd+=`<u title="Off: ${esc(off.map(o=>nameOf(o.staffId)).join(", "))}">😴${off.length}</u>`;
+    }
+    const nm=live?a.actualName:"";
+    h+=`<div class="c${cl}"${scr?` data-act="day" data-date="${d}"`:""}><b>${dn}</b>${bd?`<span class="bds">${bd}</span>`:""}<span class="nm${nm.length>26?" lg":""}">${esc(nm)}</span><i>${esc(lab)}</i></div>`;
+  }
+  return h+"</div>";
+}
+
+function rosterView(){
+  const ym=st.ym,conf=st.M[ym];
+  return`<h1>Monthly Roster</h1><p class="sub">Tap any date to swap duty, edit its status or handle an offday.</p>
+  <div class="card"><div class="row"><button class="btn ghost sm" data-act="mprev" aria-label="Previous month">‹</button><input type="month" data-bind="ym" value="${ym}" style="width:auto"><button class="btn ghost sm" data-act="mnext" aria-label="Next month">›</button><span class="chip">${conf?"Confirmed":"Not generated"}</span><span class="grow"></span><button class="btn" data-act="gen">Generate monthly schedule</button></div></div>
+  ${st.gen?genHTML():""}<div class="card"><h2>${MN(ym)}</h2>${gridHTML(ym,true)}
+  <p class="sub" style="margin:10px 0 0;font-size:12px">↔ swapped · ⚠ replacement pending · 😴 staff off · blue = Cleaner · beige = holiday · striped = closed · green outline = special day</p></div>`;
+}
+function genHTML(){
+  const g=st.gen;
+  return`<div class="card"><h2>Preview – ${MN(g.ym)}</h2>${g.exists?'<div class="ban">⚠ This month already has a confirmed schedule. Existing assignments, swaps and date changes are kept; only missing dates are filled.</div>':""}
+  <p class="sub" style="margin-bottom:8px">${g.p.add.length} new assignment(s). The rotation continues from the previous month.</p>
+  <div class="gl">${g.p.rows.map(([d,a])=>{const rr=st.R[d]||{},lab=rr.holidayName||(rr.status&&rr.status!=="normal"?STL[rr.status]:"");return`<div class="${a&&g.p.add.includes(a)?"nw":""}"><span>${dlabel(d)}</span><b>${a?esc(a.actualName):"—"}</b><small>${esc(lab)}</small></div>`}).join("")}</div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="genOk" ${g.p.add.length?"":"disabled"}>${g.exists?"Fill missing dates":"Confirm & save"}</button><button class="btn ghost" data-act="genNo">Cancel</button></div></div>`;
+}
+
+function offView(){
+  const offs=[...st.O].sort((a,b)=>a.date<b.date?-1:1),recs=Object.values(st.R).sort((a,b)=>a.date<b.date?-1:1);
+  const row=o=>`<div class="st"><span class="nm">${dlabel(o.date)} ${o.date.slice(0,4)} · ${esc(nameOf(o.staffId))}${o.note?` <small>${esc(o.note)}</small>`:""}</span><button class="btn ghost sm" data-act="offEdit" data-id="${o.id}">Edit</button><button class="btn ghost sm" data-act="offDel" data-id="${o.id}">Delete</button></div>`;
+  return`<h1>Offday & Holidays</h1><p class="sub">Offdays flag a duty for replacement – nothing changes until you confirm.</p>
+  <div class="card"><h2>Add staff offdays</h2><div class="row"><div class="grow"><label>Staff</label><select id="oStaff"><option value="">Choose…</option>${st.staff.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
+  <div class="grow"><label>From</label><input type="date" id="oFrom"></div><div class="grow"><label>To (optional)</label><input type="date" id="oTo"></div><div class="grow"><label>Note</label><input id="oNote" maxlength="60"></div>
+  <div style="align-self:flex-end"><button class="btn" data-act="offAdd">Add</button></div></div></div>
+  <div class="card"><h2>Offdays</h2>${offs.map(row).join("")||"<p class='sub'>No offdays recorded.</p>"}</div>
+  <div class="card"><h2>Edit a date</h2><div class="row"><input type="date" id="dPick" value="${TODAY}" style="width:auto"><button class="btn" data-act="dateGo">Open date</button></div>
+  <div style="margin-top:10px">${recs.map(r=>`<div class="st"><span class="nm">${dlabel(r.date)} ${r.date.slice(0,4)} <span class="chip">${STL[r.status]||"Note"}</span> ${esc(r.holidayName||"")}<br><small>${esc(r.note||"")}</small></span><button class="btn ghost sm" data-act="dateGo" data-date="${r.date}">Edit</button><button class="btn ghost sm" data-act="dateRestore" data-id="${r.date}">Restore</button></div>`).join("")||"<p class='sub'>All dates are normal working days.</p>"}</div></div>`;
+}
+
+function swapView(){
+  const w=[...st.W].sort((a,b)=>a.createdAt<b.createdAt?1:-1);
+  return`<h1>Swap History</h1><p class="sub">Every manual swap is recorded. The original assignment is never overwritten.</p><div class="card" style="overflow-x:auto">${w.length?`<table class="tb"><tr><th>Duty date</th><th>Original</th><th>Replacement</th><th>Reason</th><th>Changed</th><th></th></tr>${w.map(x=>`<tr><td>${dlabel(x.date)} ${x.date.slice(0,4)}</td><td>${esc(x.originalName)}</td><td>${esc(x.replacementName)}</td><td>${esc(x.reason||"—")}</td><td>${fmt(x.createdAt)}</td><td>${x.undoneAt?`<small>${esc(x.undoneNote||"undone")}</small>`:`<button class="btn ghost sm" data-act="swUndo" data-id="${x.id}">Undo</button>`}</td></tr>`).join("")}</table>`:"<p class='sub'>No swaps yet.</p>"}</div>`;
+}
+function statRows(ym){const r=stats(ym,st.A);for(const s of st.staff)if(s.active&&!r.some(x=>x.id===s.id))r.push({id:s.id,name:s.name,orig:0,rep:0,tot:0});return r.sort((a,b)=>b.tot-a.tot||a.name.localeCompare(b.name))}
+function statsView(){
+  const r=statRows(st.ym);
+  return`<h1>Duty Statistics</h1><p class="sub">Check that duties are shared fairly.</p><div class="card"><input type="month" data-bind="ym" value="${st.ym}" style="width:auto;margin-bottom:10px">
+  <div style="overflow-x:auto"><table class="tb"><tr><th>Staff</th><th class="r">Original</th><th class="r">Replacement</th><th class="r">Total actual</th></tr>${r.map(x=>`<tr><td>${esc(x.name)}</td><td class="r">${x.orig}</td><td class="r">${x.rep}</td><td class="r"><b>${x.tot}</b></td></tr>`).join("")}</table></div></div>`;
+}
+function dashView(){
+  const ym=TODAY.slice(0,7),a=st.A[TODAY],r=st.R[TODAY]||{},live=a&&!a.voided,lab=r.status&&r.status!=="normal"?(r.holidayName||STL[r.status]):"";
+  const all=Object.values(st.A).filter(x=>!x.voided&&x.type==="staff"),duties=all.filter(x=>x.date.startsWith(ym)).length;
+  const up=all.filter(x=>x.date>=TODAY).sort((p,q)=>p.date<q.date?-1:1).slice(0,6),pend=all.filter(x=>isPending(x,st.O)).sort((p,q)=>p.date<q.date?-1:1);
+  const rows=statRows(ym),mx=Math.max(1,...rows.map(x=>x.tot));
+  return`<h1>Dashboard</h1><p class="sub">${MN(ym)}</p>
+  <div class="kp"><div class="card"><small>Today</small><div class="big">${esc(live?a.actualName:(lab||"Nothing scheduled"))}</div>${live&&lab?`<small>${esc(lab)}</small>`:""}</div><div class="card"><small>Active staff</small><div class="big">${st.staff.filter(s=>s.active).length}</div></div><div class="card"><small>Duties this month</small><div class="big">${duties}</div></div></div>
+  <div class="card"><h2>Pending offday replacements</h2>${pend.map(x=>`<div class="st"><span class="nm">${dlabel(x.date)} · ${esc(x.actualName)} is off</span><button class="btn sm" data-act="day" data-date="${x.date}">Resolve</button></div>`).join("")||"<p class='sub'>None – all clear 🌿</p>"}</div>
+  <div class="card"><h2>Upcoming duties</h2>${up.map(x=>`<div class="st"><span class="nm">${dlabel(x.date)}</span><span>${esc(x.actualName)}${isSwapped(x)?" ↔":""}</span></div>`).join("")||"<p class='sub'>No upcoming duties. Generate a schedule from Monthly Roster.</p>"}</div>
+  <div class="card"><h2>Duty distribution</h2>${rows.map(x=>`<div class="st"><span style="width:110px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><div style="flex:1"><div class="bar" style="width:${x.tot/mx*100}%;min-width:3px"></div></div><b>${x.tot}</b></div>`).join("")}</div>`;
+}
+function printView(){
+  const miss=[st.p1,st.p2].filter(m=>!st.M[m]).map(MN);
+  return`<div class="noprint"><h1>Print / Export PDF</h1><p class="sub">Two months on one A4 portrait page. The preview matches the printout.</p>
+  <div class="card"><div class="row"><div><label>First month</label><input type="month" data-bind="p1" value="${st.p1}"></div><div><label>Second month</label><input type="month" data-bind="p2" value="${st.p2}"></div><div style="align-self:flex-end"><button class="btn" data-act="doPrint">Print / Save as PDF</button></div></div>
+  <p class="sub" style="margin:10px 0 0">In the print dialog choose <b>Save as PDF</b>, paper <b>A4</b>, <b>Portrait</b>, scale 100%, and turn off “Headers and footers”.</p>${miss.length?`<div class="ban" style="margin:10px 0 0">⚠ Not generated yet: ${miss.join(", ")}.</div>`:""}</div></div>
+  <div class="pw"><div id="sheet"><div class="ph"><h2>OFFICE GARBAGE DUTY ROSTER</h2><small>${esc(st.settings.officeName)}</small></div>${[st.p1,st.p2].map(m=>`<div class="pm"><h3>${MN(m)}</h3>${gridHTML(m,false)}</div>`).join("")}<div class="pf">Please follow the assigned garbage duty schedule. Thank you!<div class="sig"><span>Prepared by: ____________</span><span>Approved by: ____________</span></div></div></div></div>`;
+}
+const VIEWS={dash:dashView,roster:rosterView,staff:staffView,off:offView,swaps:swapView,stats:statsView,print:printView,settings:settingsView};
+
+function openDay(date){
+  const ov=document.createElement("div");ov.className="ov";document.body.appendChild(ov);
+  const ym=date.slice(0,7),dw=DOW(date);let mode="main",f=null,pv=null,rec=null,sugId=null;
+  const cnt=id=>Object.values(st.A).filter(x=>x.date.startsWith(ym)&&!x.voided&&x.type==="staff"&&x.actualStaffId===id).length;
+  const warn=id=>{const n=id?cnt(id):0;return n?`⚠ ${nameOf(id)} already has ${n} duty${n>1?"s":""} this month – their total will rise to ${n+1}.`:""};
+  const isOff=id=>st.O.some(o=>o.date===date&&o.staffId===id);
+  const opt=(s,sel,pre="")=>`<option value="${s.id}" ${s.id===sel?"selected":""}>${pre}${esc(s.name)}${isOff(s.id)?" (off)":""}</option>`;
+  const close=async()=>{ov.remove();await load();render()};
+  const refresh=async()=>{await load();draw()};
+  const draw=()=>{
+    const r=st.R[date]||{},a=st.A[date],live=a&&!a.voided,sw=live&&isSwapped(a),pend=live&&isPending(a,st.O),stt=r.status||"normal";
+    if(!f)f={status:stt,name:r.holidayName||"",note:r.note||"",sup:!!r.cleanerSuppressed,sp:r.specialStaffId||""};
+    let h=`<h3>${dlabel(date)} ${date.slice(0,4)}</h3>`;
+    if(mode==="choice"){
+      h+=`<div class="ban">📅 <b>${esc(a.actualName)}</b> is already scheduled on this date${isSwapped(a)?" (manually swapped – the swap stays in history)":""}. How should the rest of the rotation be handled?</div>
+      <button class="btn ghost" data-d="keep" style="width:100%;margin-bottom:8px"><b>Keep Existing Schedule</b> (default) – only this date is cleared</button>
+      <button class="btn" data-d="reflow" style="width:100%">Re-flow Remaining Rotation – preview first</button><div class="row"><button class="btn ghost sm" data-d="back">Back</button></div>`;
+    }else if(mode==="preview"){
+      h+=`<h2>Re-flow preview</h2><p class="sub">${pv.rows.length} date(s) will change. ${pv.locked} swapped or manual date(s) are preserved. Only original rotation assignments are adjusted; history stays intact.</p>
+      <div class="gl">${pv.rows.map(x=>`<div class="nw"><span>${dlabel(x.date)}</span><b>${esc(x.nw)}</b><small>was ${esc(x.old)}</small></div>`).join("")||"<p>No other dates change.</p>"}</div>
+      <div class="row"><button class="btn" data-d="rfOk">Confirm re-flow</button><button class="btn ghost" data-d="back">Back</button></div>`;
+    }else{
+      if(pend)h+=`<div class="ban" style="background:var(--bad-l)">⚠ <b>OFFDAY</b> – ${esc(a.actualName)} is off on this date. Originally assigned: <b>${esc(a.originalName)}</b>. Nothing changes until you confirm a replacement.</div>`;
+      if(live){
+        h+=`<p><b>Scheduled:</b> ${esc(a.originalName)}${sw?` → <b>Doing duty:</b> ${esc(a.actualName)} <span class="chip">↔ swapped</span>`:""}</p>`;
+        if(a.type==="staff"){
+          const el=suggest(st.staff,st.O,date,a.originalStaffId,a.originalSeq).filter(s=>s.id!==a.actualStaffId),rest=activeOf(st.staff).filter(s=>s.id!==a.actualStaffId&&!el.includes(s));
+          if(f.rep===undefined)f.rep=pend&&el[0]?el[0].id:"";
+          h+=`<label>${pend?"Choose replacement":"Swap duty to"}</label><select data-f="rep" id="rep"><option value="">Choose staff…</option>${[...el,...rest].map(s=>opt(s,f.rep,s===el[0]?"★ Suggested: ":"")).join("")}</select>
+          <div id="warn" class="no" style="font-size:13px">${esc(warn(f.rep))}</div><label>Reason (optional)</label><input data-f="reason" value="${esc(f.reason||"")}" maxlength="80">
+          <div class="row" style="margin-top:8px"><button class="btn" data-d="swap">Confirm swap</button>${sw?'<button class="btn ghost" data-d="undo">Undo swap</button>':""}</div>`;
+        }else h+=`<p class="sub">Sunday Cleaner duty.</p>`;
+      }else if(stt==="normal"&&dw!==0&&activeOf(st.staff).length){
+        const pr=lastRot(st.A,date),sug=nextAfter(st.staff,pr?ptrOf(st.staff,st.A[pr]):0);sugId=sug.id;if(!f.asg)f.asg=sug.id;
+        h+=`<p class="sub">No duty assigned on this date.</p><label>Assign</label><select data-f="asg">${activeOf(st.staff).map(s=>opt(s,f.asg,s===sug?"★ Next in rotation: ":"")).join("")}</select><button class="btn" data-d="assign" style="margin-top:8px">Assign</button>`;
+      }
+      h+=`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><label>Date status</label><select data-f="status" id="fst">${[["normal","Normal Working Day"],["holiday","Public Holiday"],["closed","Office Closed"],["special","Special Working Day"]].map(([k,l])=>`<option value="${k}" ${f.status===k?"selected":""}>${l}</option>`).join("")}</select>`;
+      if(f.status!=="normal")h+=`<label>Holiday / closure name</label><input data-f="name" value="${esc(f.name)}" maxlength="40">`;
+      if(f.status==="special")h+=`<label>Staff on duty</label><select data-f="sp"><option value="">Choose staff…</option>${activeOf(st.staff).map(s=>opt(s,f.sp)).join("")}</select>`;
+      if(dw===0&&f.status==="closed")h+=`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-f="sup" ${f.sup?"checked":""} style="width:auto"> Cleaner Suppressed</label>`;
+      if(dw===0&&f.status==="holiday")h+=`<p class="sub" style="font-size:12px;margin:6px 0 0">Sunday keeps its Cleaner on public holidays.</p>`;
+      h+=`<label>Notes</label><input data-f="note" value="${esc(f.note)}" maxlength="120"><div class="row" style="margin-top:12px"><button class="btn" data-d="save">Save date</button>${stt!=="normal"?'<button class="btn ghost" data-d="restore">Restore to Normal</button>':""}<button class="btn ghost" data-d="close">Close</button></div>`;
+    }
+    ov.innerHTML=`<div class="dlg big">${h}</div>`;
+  };
+  ov.oninput=e=>{const k=e.target.dataset.f;if(!k)return;f[k]=e.target.type==="checkbox"?e.target.checked:e.target.value;if(k==="rep"){const w=ov.querySelector("#warn");if(w)w.textContent=warn(f.rep)}};
+  ov.onchange=e=>{if(e.target.dataset.f==="status")draw()};
+  ov.onclick=async e=>{
+    if(e.target===ov)return close();const b=e.target.closest("[data-d]");if(!b)return;const k=b.dataset.d,a=st.A[date],now=new Date().toISOString();
+    try{
+      if(k==="close")return close();
+      if(k==="back"){mode="main";return draw()}
+      if(k==="swap"){
+        const s=st.staff.find(x=>x.id===f.rep);if(!s)throw new Error("Choose a replacement first.");if(s.id===a.actualStaffId)throw new Error("That person is already on duty.");
+        for(const w of st.W)if(w.date===date&&!w.undoneAt)await S.put("swaps",{...w,undoneAt:now,undoneNote:"replaced by a newer swap"});
+        if(s.id!==a.originalStaffId)await S.put("swaps",{date,originalStaffId:a.originalStaffId,originalName:a.originalName,replacementStaffId:s.id,replacementName:s.name,reason:(f.reason||"").trim(),createdAt:now,undoneAt:null});
+        await S.put("assignments",doSwap(a,s));f.rep=undefined;f.reason="";await refresh();return toast("Swap saved");
+      }
+      if(k==="undo"){for(const w of st.W)if(w.date===date&&!w.undoneAt)await S.put("swaps",{...w,undoneAt:now,undoneNote:"undone"});await S.put("assignments",undoSwap(a));f.rep=undefined;await refresh();return toast("Original assignment restored")}
+      if(k==="assign"){const s=st.staff.find(x=>x.id===f.asg);if(!s)throw new Error("Choose a staff member.");await S.put("assignments",mkA(date,s,s.id===sugId?"rotation":"manual"));f.asg=null;await refresh();return toast("Assigned")}
+      if(k==="save"){
+        if(f.status==="special"&&!f.sp)throw new Error("Choose who works on this special day.");
+        rec={date,status:f.status,holidayName:f.status==="normal"?"":f.name.trim(),note:f.note.trim(),cleanerSuppressed:f.status==="closed"&&dw===0&&!!f.sup,specialStaffId:f.status==="special"?f.sp:""};
+        if((rec.status==="holiday"||rec.status==="closed")&&dw!==0&&a&&!a.voided&&a.type==="staff"&&st.M[ym]){mode="choice";return draw()}
+        if(rec.status==="special"&&a&&!a.voided&&isSwapped(a)&&!(await ask("Replace swapped duty?","This date has a manual swap. A Special Working Day replaces the assignment; the swap stays in history.",{ok:"Continue"})))return;
+        await commitDay(date,rec,[]);f=null;await refresh();return toast("Date saved");
+      }
+      if(k==="restore"){await commitDay(date,normalRec(date),[]);f=null;await refresh();return toast("Restored to normal working day")}
+      if(k==="keep"){await commitDay(date,rec,[]);mode="main";f=null;await refresh();return toast("Date saved – schedule kept")}
+      if(k==="reflow"){const last=Object.keys(st.M).sort().pop();pv=reflow(date,{...st.A,[date]:{...a,voided:true}},{...st.R,[date]:rec},st.staff,last);mode="preview";return draw()}
+      if(k==="rfOk"){await S.snapshot("Before re-flow from "+date);await commitDay(date,rec,pv.ch);mode="main";f=null;await refresh();return toast("Rotation re-flowed")}
+    }catch(er){toast(er.message||String(er),1)}
+  };
+  draw();
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==="day")return openDay(b.dataset.date);
+  if(a==="mprev"||a==="mnext"){st.ym=addMonth(st.ym,a==="mprev"?-1:1);st.gen=null;return render()}
+  if(a==="gen")return act(async()=>{
+    const ym=st.ym,mk=Object.keys(st.M).sort();
+    if(mk.length&&!st.M[ym]&&ym!==addMonth(mk[mk.length-1],1))throw new Error(ym<mk[mk.length-1]?"Months are generated in order; earlier months are not regenerated.":"Generate "+MN(addMonth(mk[mk.length-1],1))+" first so the rotation continues correctly.");
+    st.gen={ym,p:plan(ym,st.A,st.R,st.staff,st.settings.defaultStartStaffId,st.settings.cleanerLabel),exists:!!st.M[ym]};
+  });
+  if(a==="genNo"){st.gen=null;return render()}
+  if(a==="genOk")return(async()=>{
+    if(st.gen.exists&&!(await ask("Month already scheduled","Existing assignments, swaps and date changes stay as they are. Only missing dates will be filled.",{ok:"Fill missing dates"})))return;
+    act(async()=>{await S.snapshot("Before generating "+st.gen.ym);for(const x of st.gen.p.add)await S.put("assignments",x);await S.put("months",{key:st.gen.ym,status:"confirmed",generatedAt:new Date().toISOString()});toast(MN(st.gen.ym)+" saved");st.gen=null});
+  })();
+  if(a==="offAdd")return act(async()=>{
+    const sid=$("#oStaff").value,from=$("#oFrom").value,to=$("#oTo").value||from,note=$("#oNote").value.trim();
+    if(!sid)throw new Error("Choose a staff member.");if(!validDate(from))throw new Error("Choose a start date.");if(!validDate(to)||to<from)throw new Error("The end date can’t be before the start date.");
+    let n=0,d=from;for(let i=0;i<400&&d<=to;i++){if(!st.O.some(o=>o.date===d&&o.staffId===sid)){await S.put("offdays",{staffId:sid,date:d,note});n++}const[y,m,dd]=d.split("-").map(Number);d=dd<DIM(y,m)?ISO(y,m,dd+1):addMonth(y+"-"+pad2(m),1)+"-01"}
+    toast(n+" offday(s) added");
+  });
+  if(a==="offEdit")return(async()=>{const o=st.O.find(x=>x.id===+id),v=await ask("Edit offday","Enter the new date (YYYY-MM-DD).",{input:o.date,ok:"Save"});if(v===false)return;act(async()=>{if(!validDate(v))throw new Error("Please enter a valid date like 2026-12-07.");await S.put("offdays",{...o,date:v})})})();
+  if(a==="offDel")return(async()=>{if(await ask("Delete this offday?","",{danger:1,ok:"Delete"}))act(()=>S.del("offdays",+id))})();
+  if(a==="dateGo"){const d=b.dataset.date||$("#dPick").value;return validDate(d)?openDay(d):toast("Choose a date first.",1)}
+  if(a==="dateRestore")return act(async()=>{await commitDay(id,normalRec(id),[]);toast("Restored")});
+  if(a==="swUndo")return act(async()=>{const w=st.W.find(x=>x.id===+id),cur=st.A[w.date];if(cur&&isSwapped(cur))await S.put("assignments",undoSwap(cur));await S.put("swaps",{...w,undoneAt:new Date().toISOString(),undoneNote:"undone"});toast("Original assignment restored")});
+  if(a==="doPrint")return window.print();
+});
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.bind;if(k&&e.target.value){st[k]=e.target.value;st.gen=null;render()}});
+document.addEventListener("change",e=>{if(e.target.id==="impF"&&e.target.files[0])e.target.files[0].text().then(t=>{st.imp=t;st.impInfo=null;render()})});
+
+(async()=>{
+  try{S=await createStore("office-garbage-duty-roster");await S.init();await load();render();
+    if(navigator.storage?.persist){await navigator.storage.persist();st.persisted=await navigator.storage.persisted();render()}else{st.persisted=false}
+  }catch(e){$("#app").innerHTML=`<div class="card"><h2>Storage unavailable</h2><p>This browser blocked local storage: ${esc(e.message)}. Try a normal (non-private) window.</p></div>`}
+})();
+</script><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}))</script></body></html>
