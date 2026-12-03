@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Office Garbage Duty Schedule</title>
+<title>Office Garbage Duty Roster</title>
 <style>
 :root{--bg:#faf6ec;--card:#fffdf7;--ink:#3b4238;--mute:#7d8576;--line:#e6dfcc;--sage:#8fae8b;--sage-d:#6d8f69;--sage-l:#e4eedf;--blue:#9db8cf;--beige:#f1e8d4;--bad:#c2675c;--bad-l:#f8e3df;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.5 "Nunito","Segoe UI",system-ui,sans-serif}
@@ -46,15 +46,30 @@ label{display:block;font-size:12px;font-weight:700;color:var(--mute);margin:8px 
 .tb{width:100%;border-collapse:collapse}.tb th,.tb td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:14px}.tb .r{text-align:right}
 .bar{height:8px;border-radius:6px;background:var(--sage)}.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kp .card{margin:0 0 16px}.big{font-size:22px;font-weight:800;overflow-wrap:anywhere}
 .dlg.big{max-width:480px;max-height:92vh;overflow:auto;font-size:15px;font-weight:400}.pw{overflow-x:auto;padding:4px 0}
-#sheet{width:194mm;height:281mm;margin:0 auto;background:#fffdf8;color:#33402f;display:flex;flex-direction:column;padding:4mm 5mm;box-shadow:0 2px 12px rgba(0,0,0,.15);--rh:17mm;line-height:1.2}
-#sheet .ph{text-align:center;height:15mm}#sheet .ph h2{margin:0;font-size:16pt;letter-spacing:1.5px}#sheet .ph small{font-size:9pt;color:#78856f}
-#sheet .pm{margin-bottom:3mm}#sheet .pm h3{margin:0 0 1.5mm;font-size:12pt;text-align:center;background:#e4eedf;border-radius:3mm;padding:1mm}
-#sheet .cal{border-radius:0;border-color:#c9d6c3;background:#d8e0d2}#sheet .cal>.c,#sheet .cal>.c.e{background:#fffdf8}#sheet .cal>.wd{background:#e9f0e5;font-size:8pt;padding:1mm 0}#sheet .cal .c{padding:.8mm 1.2mm}
-#sheet .c b{font-size:8pt}#sheet .nm{font-size:9pt}#sheet .nm.lg{font-size:7.5pt}#sheet .c i{font-size:6.5pt;color:#6b7a62}
-#sheet .cal .c.cl{background:#eef3f8}#sheet .cal .c.hol{background:#f6efdc}#sheet .cal .c.clo{background:#f1ede2}#sheet .cal .c.sp{box-shadow:none}
-#sheet .pf{text-align:center;font-size:10pt;margin-top:auto}#sheet .sig{display:flex;justify-content:space-around;font-size:8pt;margin-top:3mm;color:#6b7a62}
-@page{size:A4 portrait;margin:8mm}
-@media print{nav,.noprint,#toast{display:none!important}html,body{background:#fff}.wrap{display:block;max-width:none}main{padding:0}.pw{overflow:visible;padding:0}#sheet{box-shadow:none;margin:0;height:280mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.pw{overflow-x:auto;padding:4px 0}
+#sheet{width:210mm;height:296mm;margin:0 auto;background:#fdfaf1;color:#2f372c;display:flex;flex-direction:column;padding:8mm 8mm 7mm;position:relative;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.15);font-family:"Nunito","Segoe UI","Helvetica Neue",Arial,sans-serif;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#sheet:before{content:"";position:absolute;left:0;right:0;top:0;height:3.2mm;background:#9bb897}
+#sheet header{text-align:center;margin-top:3mm;height:19mm}
+#sheet header h1{margin:0;font:700 19pt/1.1 Georgia,"Times New Roman",serif;letter-spacing:1.6px;color:#2f4a2d}
+#sheet .rule{display:flex;align-items:center;justify-content:center;gap:3mm;margin-top:2.2mm;color:#8fae8b}
+#sheet .rule i{display:block;width:26mm;height:.3mm;background:#bfd0ba}#sheet .rule svg{width:4.5mm;height:4.5mm}
+#sheet .cols{display:grid;grid-template-columns:1fr 1fr;gap:6mm;flex:1;min-height:0}
+#sheet section h3{margin:0 0 2mm;text-align:center;font:700 12.5pt/1 Georgia,serif;letter-spacing:1.2px;color:#2f4a2d;background:#e6efe1;border:.25mm solid #cddbc7;border-radius:5mm;padding:2mm 0}
+#sheet table{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff}
+#sheet th{font-size:8pt;letter-spacing:1.2px;font-weight:800;background:#dfe9da;color:#3f5a3b;height:6.6mm;border:.2mm solid #c3d1bd;padding:0;text-align:center}
+#sheet th:nth-child(1),#sheet th:nth-child(2){width:15mm}
+#sheet td{height:6.95mm;border:.2mm solid #d5dfd0;font-size:10pt;font-weight:700;text-align:center;padding:0 1.2mm;white-space:nowrap;overflow:hidden}
+#sheet td.d{font-weight:800;font-size:10.5pt}#sheet td.w{font-size:9pt;letter-spacing:.8px;color:#55634f}#sheet td.n{text-transform:uppercase}
+#sheet tr.sun td{background:#ececea;color:#6e7469}
+#sheet .cl{font-size:.85em;letter-spacing:2.2px;font-weight:800;color:#6e7469}
+#sheet tr.hol td{background:#fbf0d6}#sheet tr.clo td{background:repeating-linear-gradient(45deg,#f1ede2,#f1ede2 2mm,#fbf9f2 2mm,#fbf9f2 4mm)}
+#sheet .ho{font-size:.9em;letter-spacing:.6px;color:#7a5a12}
+#sheet em{font-style:normal;font-size:.62em;letter-spacing:.8px;font-weight:800;margin-left:1.8mm;color:#9a7a2c;background:rgba(255,255,255,.7);border:.2mm solid #e7d3a0;border-radius:2mm;padding:.2mm 1.4mm;vertical-align:1px}
+#sheet footer{text-align:center;font-size:8.5pt;color:#5f6d58;margin-top:3.5mm;padding-top:2mm;border-top:.25mm solid #cddbc7}#sheet footer b{color:#3f5a3b}
+@page{size:A4 portrait;margin:0}
+@media screen and (max-width:820px){.pw{zoom:.45}}
+@media print{nav,.noprint,#toast{display:none!important}html,body{background:#fff}.wrap{display:block;max-width:none;min-height:0}main{padding:0}.pw{overflow:visible;padding:0;zoom:1}#sheet{box-shadow:none;margin:0}}
+.cal .un{box-shadow:inset 0 0 0 2px var(--bad);background:var(--bad-l)}.cal .un .nm{color:var(--bad);font-size:11px}.cal .au .nm{color:var(--sage-d)}
 .ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}nav button{justify-content:flex-start;gap:10px}nav button.on .ic{color:var(--sage-d)}
 </style><meta name="theme-color" content="#8fae8b"><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icons/favicon-48.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Garbage Duty Schedule"></head><body>
 <div class="wrap"><nav id="nav"></nav><main id="app"></main></div><div id="toast"></div>
@@ -231,10 +246,39 @@ function weeklyOffImpact(staff,id,day,from,A,O){
 }
 const lastRot=(A,before)=>Object.keys(A).filter(d=>d<before&&A[d].type==="staff"&&A[d].source==="rotation"&&!A[d].voided).sort().pop();
 
+/* ---------- UN-SERVED TURN QUEUE ----------
+   Queue state = {ptr: seq of the last person who took a normal turn, owed: [staff ids whose turn was skipped, in order]}.
+   Only a permanent weekly off (or being inactive) makes someone ineligible automatically. One-time offdays are NEVER auto-replaced. */
+const baseState=(staff,startId)=>{const s=staff.find(x=>x.id===startId&&!x.deleted);return{ptr:s?s.seq-1:0,owed:[]}};
+// queue state AFTER a rotation assignment. Older records (no queue fields) = pointer at the person, nobody owed.
+const stateOf=(s,a)=>{const nw=a.qPtrSeq!==undefined,id=nw?a.qPtrId:a.originalStaffId,x=id&&s.find(q=>q.id===id&&!q.deleted);return{ptr:x?x.seq:(nw?a.qPtrSeq:(a.originalSeq??0)),owed:Array.isArray(a.qOwed)?[...a.qOwed]:[]}};
+// One working day. Returns null when nobody is eligible (nothing is consumed).
+function step(staff,date,state){
+  const act=activeOf(staff);if(!act.length)return null;
+  const ok=s=>!isWeeklyOff(s,date),nx=p=>act.find(x=>x.seq>p)||act[0];
+  let ptr=state.ptr,owed=(state.owed||[]).filter((id,i,a)=>a.indexOf(id)===i&&act.some(s=>s.id===id));
+  const turn=owed.length?act.find(s=>s.id===owed[0]):nx(ptr);let pick=null;
+  const oi=owed.findIndex(id=>ok(act.find(s=>s.id===id)));
+  if(oi>=0){pick=act.find(s=>s.id===owed[oi]);owed.splice(oi,1)}
+  else for(let i=0;i<act.length&&!pick;i++){const s=nx(ptr);ptr=s.seq;if(ok(s))pick=s;else if(!owed.includes(s.id))owed.push(s.id)}
+  if(!pick)return null;
+  return{pick,turn,auto:turn.id!==pick.id,state:{ptr,owed}};
+}
+// A locked (manually swapped) date keeps its original person: consume that person's turn without losing anyone else's.
+function forceStep(staff,state,id){
+  const act=activeOf(staff);if(!act.some(s=>s.id===id))return state;
+  let ptr=state.ptr,owed=(state.owed||[]).filter(i=>act.some(s=>s.id===i)),oi=owed.indexOf(id);
+  if(oi>=0){owed.splice(oi,1);return{ptr,owed}}
+  const nx=p=>act.find(x=>x.seq>p)||act[0];
+  for(let i=0;i<act.length;i++){const s=nx(ptr);ptr=s.seq;if(s.id===id)break;if(!owed.includes(s.id))owed.push(s.id)}
+  return{ptr,owed};
+}
+const mkR=(date,r,staff)=>({...mkA(date,r.pick,"rotation"),turnStaffId:r.turn.id,turnName:r.turn.name,auto:r.auto,qPtrId:(staff.find(s=>s.seq===r.state.ptr&&!s.deleted)||{}).id||null,qPtrSeq:r.state.ptr,qOwed:r.state.owed});
+
 function plan(ym,A,R,staff,startId,label){
   if(!activeOf(staff).length)throw new Error("There are no active staff to schedule.");
   const prev=lastRot(A,ym+"-01");
-  let ptr=prev?ptrOf(staff,A[prev]):(()=>{const s=staff.find(x=>x.id===startId&&!x.deleted);return s?s.seq-1:0})();
+  let q=prev?stateOf(staff,A[prev]):baseState(staff,startId);
   const rows=[],add=[];
   for(const d of daysOf(ym)){
     const r=R[d]||{},ex=A[d],live=ex&&!ex.voided;
@@ -243,8 +287,10 @@ function plan(ym,A,R,staff,startId,label){
       continue;
     }
     if((r.status||"normal")!=="normal"){rows.push([d,null]);continue}
-    if(live){if(ex.type==="staff"&&ex.source==="rotation")ptr=ptrOf(staff,ex);rows.push([d,ex]);continue}
-    const s=nextAfter(staff,ptr);ptr=s.seq;const a=mkA(d,s,"rotation");add.push(a);rows.push([d,a]);
+    if(live){if(ex.type==="staff"&&ex.source==="rotation")q=stateOf(staff,ex);rows.push([d,ex]);continue}
+    const res=step(staff,d,q);
+    if(!res){rows.push([d,null,"unassigned"]);continue}
+    q=res.state;const a=mkR(d,res,staff);add.push(a);rows.push([d,a]);
   }
   return{rows,add};
 }
@@ -254,24 +300,27 @@ function suggest(staff,O,date,origId,origSeq){
   const k=origSeq??0,ord=[...act.filter(s=>s.seq>k),...act.filter(s=>s.seq<=k)];
   return ord.filter(s=>s.id!==origId&&!off.has(s.id)&&!isWeeklyOff(s,date));
 }
-// Re-flow: only original rotation assignments change; swapped / special / manual dates are preserved
+// Re-flow: only original (unswapped) rotation assignments change; swapped / special / manual dates are preserved. Nothing is written here.
 function reflow(from,A,R,staff,lastYm){
   if(!activeOf(staff).length)throw new Error("There are no active staff to schedule.");
-  const b=lastRot(A,from);let ptr=b?ptrOf(staff,A[b]):0;const ch=[],rows=[];let locked=0;
+  const b=lastRot(A,from);let q=b?stateOf(staff,A[b]):baseState(staff,null);const ch=[],rows=[];let locked=0;
   for(let ym=from.slice(0,7);ym<=lastYm;ym=addMonth(ym,1))for(const d of daysOf(ym)){
     if(d<from||DOW(d)===0)continue;
     if(((R[d]||{}).status||"normal")!=="normal")continue;
     const a=A[d];
-    if(a&&!a.voided&&(a.source!=="rotation"||isSwapped(a))){if(a.source==="rotation"){ptr=ptrOf(staff,a);locked++}else locked++;continue}
-    const s=nextAfter(staff,ptr);ptr=s.seq;
-    if(!a||a.voided||a.originalStaffId!==s.id){ch.push(mkA(d,s,"rotation"));rows.push({date:d,old:a&&!a.voided?a.actualName:"—",nw:s.name})}
+    if(a&&!a.voided&&(a.source!=="rotation"||isSwapped(a))){if(a.source==="rotation")q=forceStep(staff,q,a.originalStaffId);locked++;continue}
+    const res=step(staff,d,q);
+    if(!res){if(a&&!a.voided){ch.push({...a,voided:true,unassigned:true});rows.push({date:d,old:a.actualName,nw:"⚠ Unassigned",auto:false,turn:""})}continue}
+    q=res.state;const n=mkR(d,res,staff),same=!!a&&!a.voided&&a.originalStaffId===res.pick.id;
+    if(!same)rows.push({date:d,old:a&&!a.voided?a.actualName:"—",nw:res.pick.name,auto:res.auto,turn:res.auto?res.turn.name:""});
+    if(!same||a.qPtrSeq!==n.qPtrSeq||JSON.stringify(a.qOwed)!==JSON.stringify(n.qOwed)||!!a.auto!==n.auto||a.turnStaffId!==n.turnStaffId)ch.push(n);
   }
   return{ch,rows,locked};
 }
 function stats(ym,A){
-  const m={},g=(id,n)=>m[id]??={id,name:n,orig:0,rep:0,tot:0};
+  const m={},g=(id,n)=>m[id]??={id,name:n,orig:0,rep:0,tot:0,auto:0};
   for(const d of daysOf(ym)){const a=A[d];if(!a||a.voided||a.type!=="staff")continue;
-    g(a.originalStaffId,a.originalName).orig++;const x=g(a.actualStaffId,a.actualName);x.tot++;if(isSwapped(a))x.rep++}
+    const o=g(a.originalStaffId,a.originalName);o.orig++;if(a.auto)o.auto++;const x=g(a.actualStaffId,a.actualName);x.tot++;if(isSwapped(a))x.rep++}
   return Object.values(m);
 }
 function engineTests(){
@@ -347,12 +396,85 @@ function engineTests(){
     const a=A["2026-02-03"],r=doSwap(a,staff[14]);eq(r.originalStaffId,"S14");eq(r.actualStaffId,"S15");eq(isPending(r,[],tue),false,"resolved after approval");eq(isSwapped(r),true);
     const rOff=withWo("S15",2);eq(isPending(r,[],tue.map(x=>x.id==="S15"?rOff.find(q=>q.id==="S15"):x)),true,"replacement who is also off is flagged");
     const u=undoSwap(r);eq(u,a);eq(isPending(u,[],tue),true)});
+  /* ----- Un-served turn queue (permanent weekly off) ----- */
+  const five=(wo)=>["Chacah","Staff B","Staff C","Staff D","Staff E"].map((n,i)=>applyWeeklyOff({id:"Q"+(i+1),name:n,active:true,deleted:false,seq:i+1},wo[i]===undefined?null:wo[i],"2026-01-01"));
+  const gen=(ym,staff,A,R)=>{const p=plan(ym,A,R||{},staff,null,"Cleaner");p.add.forEach(a=>A[a.date]=a);return p};
+  const flat=(A,from,to)=>Object.keys(A).filter(d=>d>=from&&d<=to).sort().map(d=>A[d]);
+  t("QUEUE 1 – Spec example: Chacah (Saturday off) → Staff B takes Saturday, Chacah takes Monday, then Staff C",()=>{
+    const s=five([6]),A={},p=gen("2026-02",s,A);   // 7 Feb 2026 is a Saturday
+    const sat=A["2026-02-07"],mon=A["2026-02-09"],tue=A["2026-02-10"],fri=A["2026-02-06"];
+    eq([fri.actualName,fri.auto],["Staff E",false]);
+    eq([sat.turnName,sat.actualName,sat.auto,sat.source],["Chacah","Staff B",true,"rotation"],"saturday");
+    eq([A["2026-02-08"].type,mon.actualName,mon.auto,tue.actualName],["cleaner","Chacah",false,"Staff C"],"sunday/monday/tuesday");
+    eq(p.add.filter(a=>a.type==="staff"&&DOW(a.date)===6&&a.actualName==="Chacah").length,0,"never on Saturday")});
+  t("QUEUE 2 – Consecutive unavailable staff: Chacah + Staff B (Sat off), Staff C (Mon off) – no turn lost or duplicated",()=>{
+    const s=five([6,6,1]),A={};gen("2026-02",s,A);
+    eq([A["2026-02-07"].turnName,A["2026-02-07"].actualName],["Chacah","Staff C"],"sat");
+    eq([A["2026-02-09"].actualName,A["2026-02-10"].actualName],["Chacah","Staff B"],"owed turns served in order");
+    const d=flat(A,"2026-02-01","2026-02-28").filter(a=>a.type==="staff");
+    for(const a of d)if(isWeeklyOff(s.find(x=>x.id===a.actualStaffId),a.date))throw new Error("assigned on weekly off "+a.date);
+    const c={};d.forEach(a=>c[a.actualName]=(c[a.actualName]||0)+1);const v=Object.values(c);eq(Math.max(...v)-Math.min(...v)<=2,true,"fair "+JSON.stringify(c))});
+  t("QUEUE 3 – Every staff member with a weekly off is handled the same way (not just one person)",()=>{
+    const s=five([6,3,5,0]),A={};gen("2026-03",s,A);gen("2026-04",s,A);
+    for(const a of flat(A,"2026-03-01","2026-04-30").filter(x=>x.type==="staff"))if(isWeeklyOff(s.find(x=>x.id===a.actualStaffId),a.date))throw new Error(a.actualName+" on weekly off "+a.date);
+    eq(flat(A,"2026-03-01","2026-04-30").filter(x=>x.type==="staff"&&x.auto).length>2,true,"adjustments happened");
+    eq(flat(A,"2026-03-01","2026-04-30").filter(x=>x.type==="cleaner").length,9,"Sundays = cleaner (Staff D's Sunday off never matters)")});
+  t("QUEUE 4 – Nobody eligible: unassigned warning, no turn consumed",()=>{
+    const s=five([3,3,3,3,3]),A={},p=gen("2026-02",s,A);   // everyone off every Wednesday
+    eq(rowOf(p,"2026-02-04"),null);eq(p.rows.find(r=>r[0]==="2026-02-04")[2],"unassigned");eq(A["2026-02-04"],undefined);
+    eq([A["2026-02-03"].actualName,A["2026-02-05"].actualName],["Staff B","Staff C"],"Wed is skipped without using a turn; Thursday continues with the next person")});
+  t("QUEUE 5 – Public Holiday / Office Closed / Sunday do not consume turns, even with turns owed",()=>{
+    const s=five([6]),base={};gen("2026-02",s,base);
+    const A={},R={"2026-02-06":{status:"holiday"},"2026-02-09":{status:"closed"}};gen("2026-02",s,A,R);
+    eq([A["2026-02-06"],A["2026-02-09"]],[undefined,undefined]);
+    eq(A["2026-02-07"].turnName,"Staff E","holiday on Friday: Staff E's turn moves to Saturday");eq(A["2026-02-07"].actualName,"Staff E");
+    eq(A["2026-02-10"].actualName,"Chacah","skipped Saturday turn not lost (Chacah would have had Sat; now gets first eligible day)")});
+  t("QUEUE 6 – Rotation (and owed turns) continue across months without restarting",()=>{
+    let hit=0;
+    for(let i=0;i<5;i++){const wo=[];wo[i]=6;const s=five(wo),A={};gen("2026-02",s,A);gen("2026-03",s,A);
+      const again={};gen("2026-02",s,again);gen("2026-03",s,again);eq(JSON.stringify(again),JSON.stringify(A),"deterministic");
+      // 28 Feb 2026 is a Saturday: if the skipped person's turn fell there, it is served first on Monday 2 Mar
+      if(A["2026-02-28"].auto){hit++;eq(A["2026-03-02"].actualName,A["2026-02-28"].turnName,"owed turn carried over the month boundary")}}
+    eq(hit>0,true,"scenario occurred")});
+  t("QUEUE 7 – Original turn and actual assignment recorded separately; manual swap on an adjusted day keeps both",()=>{
+    const s=five([6]),A={};gen("2026-02",s,A);const a=A["2026-02-07"],sw=doSwap(a,s[3]);
+    eq([sw.turnName,sw.originalName,sw.actualName,sw.auto,isSwapped(sw)],["Chacah","Staff B","Staff D",true,true]);eq(undoSwap(sw),a)});
+  t("QUEUE 8 – Additional (one-time) offday never changes the queue; assignment stays, OFF flag raised, replacement only suggested",()=>{
+    const s=five([6]),A={};gen("2026-02",s,A);const before=JSON.stringify(A),O=[{date:"2026-02-03",staffId:A["2026-02-03"].actualStaffId}];
+    eq(isPending(A["2026-02-03"],O,s),true);eq(JSON.stringify(A),before,"nothing changed");
+    const sug=suggest(s,O,"2026-02-03",A["2026-02-03"].originalStaffId,A["2026-02-03"].originalSeq);eq(sug.some(x=>x.id===A["2026-02-03"].actualStaffId),false);
+    const nxt=new Map(gen("2026-03",s,{...A}).add.filter(x=>x.type==="staff").map(x=>[x.date,x.actualName]));
+    const B2={};gen("2026-02",s,B2);eq(JSON.stringify(B2),before,"generation ignores offdays")});
+  t("QUEUE 9 – Deactivated staff are skipped and their owed turn is dropped; history untouched; reactivated staff rejoin",()=>{
+    const s=five([6]),A={};gen("2026-02",s,A);const hist=JSON.stringify(A);
+    const s2=s.map(x=>x.id==="Q2"?{...x,active:false}:x),P=plan("2026-03",A,{},s2,null,"Cleaner");
+    eq(P.add.some(a=>a.type==="staff"&&a.actualStaffId==="Q2"),false);eq(JSON.stringify(A),hist);
+    const P3=plan("2026-03",A,{},s,null,"Cleaner");eq(P3.add.some(a=>a.actualStaffId==="Q2"),true)});
+  t("QUEUE 10 – Older schedules (no queue fields) still continue correctly",()=>{
+    const s=five([]),A={};gen("2026-02",s,A);for(const d of Object.keys(A)){const{turnStaffId,turnName,auto,qPtrId,qPtrSeq,qOwed,...old}=A[d];A[d]=old}
+    const mar=plan("2026-03",A,{},s,null,"Cleaner"),lastFeb=flat(A,"2026-02-01","2026-02-28").filter(a=>a.type==="staff").pop();
+    eq(rowOf(mar,"2026-03-02").originalSeq,lastFeb.originalSeq%5+1)});
+  t("QUEUE 11 – Re-flow after a weekly-off change: unswapped dates adjust, manual swap preserved, original turns not lost",()=>{
+    const s0=five([]),A={};gen("2026-02",s0,A);gen("2026-03",s0,A);
+    const swapDate="2026-02-18",A2={...A,[swapDate]:doSwap(A[swapDate],s0.find(x=>x.id!==A[swapDate].originalStaffId))},snap=JSON.stringify(A2);
+    const s1=s0.map(x=>x.id==="Q1"?applyWeeklyOff(x,6,"2026-02-10"):x),r=reflow("2026-02-10",A2,{},s1,"2026-03");
+    eq(JSON.stringify(A2),snap,"preview writes nothing");eq(r.locked>=1,true);eq(r.rows.some(x=>x.date===swapDate),false,"swap date untouched");
+    const B={...A2};r.ch.forEach(c=>B[c.date]=c);
+    for(const a of flat(B,"2026-02-10","2026-03-31").filter(x=>x.type==="staff"))if(isWeeklyOff(s1.find(x=>x.id===a.actualStaffId),a.date)&&!isSwapped(a))throw new Error("still on weekly off "+a.date);
+    eq(B[swapDate],A2[swapDate],"swap preserved");
+    eq(flat(B,"2026-02-10","2026-02-28").filter(x=>x.type==="staff"&&x.actualName==="Chacah").length>=1,true,"Chacah still gets duty days")});
+  t("QUEUE 12 – Long run fairness: 15 staff, several weekly offs, 6 months – nobody duplicated/starved",()=>{
+    const s=[...Array(15)].map((_,i)=>({id:"L"+i,name:"S"+i,active:true,deleted:false,seq:i+1,weeklyOffLog:[]})).map((x,i)=>i<5?applyWeeklyOff(x,[6,6,5,1,3][i],"2026-01-01"):x);
+    const A={};for(let m=1;m<=6;m++)gen("2026-"+pad2(m),s,A);
+    const d=flat(A,"2026-01-01","2026-06-30").filter(x=>x.type==="staff"),c={};d.forEach(a=>c[a.actualStaffId]=(c[a.actualStaffId]||0)+1);
+    const v=Object.values(c);eq(v.length,15,"everyone serves");eq(Math.max(...v)-Math.min(...v)<=2,true,"spread "+JSON.stringify(c));
+    for(const a of d)if(isWeeklyOff(s.find(x=>x.id===a.actualStaffId),a.date))throw new Error("weekly off violated "+a.date)});
   return out;
 }
 /* ===END=== */
 
 /* ---------- UI ---------- */
-let S,st={page:"dash",ym:TODAY.slice(0,7),p1:TODAY.slice(0,7),p2:addMonth(TODAY.slice(0,7),1),gen:null,A:{},R:{},O:[],W:[],M:{},staff:[],archived:0,settings:{},snaps:[],tests:null,running:false,exp:"",imp:"",impInfo:null,persisted:null};
+let S,st={page:"dash",ym:TODAY.slice(0,7),p1:TODAY.slice(0,7),p2:addMonth(TODAY.slice(0,7),1),gen:null,rf:null,A:{},R:{},O:[],W:[],M:{},staff:[],archived:0,settings:{},snaps:[],tests:null,running:false,exp:"",imp:"",impInfo:null,persisted:null};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=iso=>iso?new Date(iso).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}):"never";
@@ -364,8 +486,8 @@ async function load(){const all=await S.all("staff");st.staff=all.filter(s=>!s.d
 const act=async f=>{try{await f();await load();render()}catch(e){toast(e.message||String(e),1)}};
 
 function render(){
-  $("#nav").innerHTML=`<div class="brand">🌿 Garbage Duty Roster<small>${esc(st.settings.officeName)}</small></div>`+NAV.map(([k,l,s])=>`<button data-act="go" data-k="${k}" class="${st.page===k?"on":""}" ><svg class="ic" viewBox="0 0 24 24">${s}</svg><span>${l}</span></button>`).join("");
-  $("#app").innerHTML=(VIEWS[st.page]||staffView)();
+  $("#nav").innerHTML=`<div class="brand">🌿 Office Garbage Duty Roster<small>${esc(st.settings.officeName)}</small></div>`+NAV.map(([k,l,s])=>`<button data-act="go" data-k="${k}" class="${st.page===k?"on":""}" ><svg class="ic" viewBox="0 0 24 24">${s}</svg><span>${l}</span></button>`).join("");
+  $("#app").innerHTML=(VIEWS[st.page]||staffView)();if(st.page==="print")fitNames();
 }
 const woOpts=sel=>[1,2,3,4,5,6,0].map(d=>`<option value="${d}" ${sel===d?"selected":""}>${WDF[d]}</option>`).join("")+`<option value="" ${sel===null||sel===undefined?"selected":""}>No Fixed Weekly Off</option>`;
 function woText(s){const cur=weeklyOffOn(s,TODAY),nx=woLog(s).find(e=>e.from>TODAY);let t=cur===null?"No fixed weekly off":"Weekly off: every "+WDF[cur];if(nx)t+=" · from "+nx.from+": "+(nx.day===null?"none":WDF[nx.day]);return t}
@@ -444,24 +566,24 @@ async function commitDay(date,rec,reflowCh){
   for(const c of reflowCh||[])await S.put("assignments",c);
 }
 
-function gridHTML(ym,scr){
-  const[y,m]=ym.split("-").map(Number),lead=DOW(ym+"-01"),n=DIM(y,m);
+function gridHTML(ym){
+  const[y,m]=ym.split("-").map(Number),lead=DOW(ym+"-01"),n=DIM(y,m),gen=!!st.M[ym];
   let h='<div class="cal">'+WD.map(d=>`<div class="wd">${d.toUpperCase()}</div>`).join("");
   for(let i=0;i<42;i++){
-    if(scr&&i>=lead+n&&i%7===0)break;
+    if(i>=lead+n&&i%7===0)break;
     const dn=i-lead+1;if(dn<1||dn>n){h+='<div class="c e"></div>';continue}
     const d=ISO(y,m,dn),r=st.R[d]||{},a=st.A[d],s=r.status||"normal",live=a&&!a.voided;let cl="",lab="",bd="";
     if(live&&a.type==="cleaner")cl+=" cl";
     if(s==="holiday"){cl+=" hol";lab=r.holidayName||"Public Holiday"}
     if(s==="closed"){cl+=" clo";lab=r.holidayName||"Office Closed"}
     if(s==="special"){cl+=" sp";lab=r.holidayName||"Special Working Day"}
-    if(scr){
-      if(live&&isSwapped(a))bd+='<u title="Manually swapped">↔</u>';
-      if(live&&isPending(a,st.O,st.staff)){cl+=" pend";bd+='<u title="OFF – replacement pending">⚠</u>';lab=(lab?lab+" · ":"")+"OFF"}
-      const off=st.O.filter(o=>o.date===d);if(off.length)bd+=`<u title="Off: ${esc(off.map(o=>nameOf(o.staffId)).join(", "))}">😴${off.length}</u>`;
-    }
-    const nm=live?a.actualName:"";
-    h+=`<div class="c${cl}"${scr?` data-act="day" data-date="${d}"`:""}><b>${dn}</b>${bd?`<span class="bds">${bd}</span>`:""}<span class="nm${nm.length>26?" lg":""}">${esc(nm)}</span><i>${esc(lab)}</i></div>`;
+    if(live&&a.auto&&!isSwapped(a)){cl+=" au";bd+=`<u title="Automatic weekly-off adjustment – ${esc(a.turnName||"")}'s turn moved">⇄</u>`}
+    if(live&&isSwapped(a))bd+='<u title="Manually swapped">↔</u>';
+    if(live&&isPending(a,st.O,st.staff)){cl+=" pend";bd+='<u title="OFF – replacement pending">⚠</u>';lab=(lab?lab+" · ":"")+"OFF"}
+    const off=st.O.filter(o=>o.date===d);if(off.length)bd+=`<u title="Off: ${esc(off.map(o=>nameOf(o.staffId)).join(", "))}">😴${off.length}</u>`;
+    let nm=live?a.actualName:"";
+    if(!live&&gen&&s==="normal"&&DOW(d)!==0){cl+=" un";nm="⚠ Unassigned"}
+    h+=`<div class="c${cl}" data-act="day" data-date="${d}"><b>${dn}</b>${bd?`<span class="bds">${bd}</span>`:""}<span class="nm${nm.length>26?" lg":""}">${esc(nm)}</span><i>${esc(lab)}</i></div>`;
   }
   return h+"</div>";
 }
@@ -470,15 +592,25 @@ function rosterView(){
   const ym=st.ym,conf=st.M[ym];
   return`<h1>Monthly Roster</h1><p class="sub">Tap any date to swap duty, edit its status or handle an offday.</p>
   <div class="card"><div class="row"><button class="btn ghost sm" data-act="mprev" aria-label="Previous month">‹</button><input type="month" data-bind="ym" value="${ym}" style="width:auto"><button class="btn ghost sm" data-act="mnext" aria-label="Next month">›</button><span class="chip">${conf?"Confirmed":"Not generated"}</span><span class="grow"></span><button class="btn" data-act="gen">Generate monthly schedule</button></div></div>
-  ${st.gen?genHTML():""}<div class="card"><h2>${MN(ym)}</h2>${gridHTML(ym,true)}
-  <p class="sub" style="margin:10px 0 0;font-size:12px">↔ swapped · ⚠ OFF – replacement pending (weekly off or offday) · 😴 additional offday · blue = Cleaner · beige = holiday · striped = closed · green outline = special day</p></div>`;
+  ${st.gen?genHTML():""}${st.rf?rfHTML():""}<div class="card"><h2>${MN(ym)}</h2>${gridHTML(ym)}
+  <p class="sub" style="margin:10px 0 0;font-size:12px">⇄ automatic weekly-off adjustment · ↔ manual swap · ⚠ OFF – replacement pending · 😴 additional offday · blue = Cleaner · beige = holiday · striped = closed · green outline = special day · red = unassigned (nobody eligible)</p></div>
+  <div class="card"><h2>Re-flow future rotation</h2><p class="sub" style="margin-bottom:8px">After changing a weekly off, staff or a date, preview how the remaining unswapped duties would adjust. Nothing is saved until you confirm; manual swaps are never overwritten.</p><div class="row"><div><label>From date</label><input type="date" id="rfFrom" value="${st.rf?st.rf.from:TODAY}"></div><div style="align-self:flex-end"><button class="btn ghost" data-act="rfPrev">Preview re-flow</button></div></div></div>`;
 }
+const rowTag=a=>a&&a.auto?`⇄ turn of ${esc(a.turnName||"")} (weekly off)`:"";
 function genHTML(){
-  const g=st.gen;
+  const g=st.gen,un=g.p.rows.filter(r=>r[2]==="unassigned").length;
   return`<div class="card"><h2>Preview – ${MN(g.ym)}</h2>${g.exists?'<div class="ban">⚠ This month already has a confirmed schedule. Existing assignments, swaps and date changes are kept; only missing dates are filled.</div>':""}
-  <p class="sub" style="margin-bottom:8px">${g.p.add.length} new assignment(s). The rotation continues from the previous month.</p>
-  <div class="gl">${g.p.rows.map(([d,a])=>{const rr=st.R[d]||{},lab=rr.holidayName||(rr.status&&rr.status!=="normal"?STL[rr.status]:"");return`<div class="${a&&g.p.add.includes(a)?"nw":""}"><span>${dlabel(d)}</span><b>${a?esc(a.actualName):"—"}</b><small>${esc(lab)}</small></div>`}).join("")}</div>
+  ${un?`<div class="ban" style="background:var(--bad-l)">⚠ ${un} date(s) have nobody eligible and stay unassigned. No rotation turn is used for them.</div>`:""}
+  <p class="sub" style="margin-bottom:8px">${g.p.add.length} new assignment(s). The rotation continues from the previous month. ⇄ = automatic weekly-off adjustment.</p>
+  <div class="gl">${g.p.rows.map(([d,a,u])=>{const rr=st.R[d]||{},lab=rr.holidayName||(rr.status&&rr.status!=="normal"?STL[rr.status]:"");return`<div class="${a&&g.p.add.includes(a)?"nw":""}"><span>${dlabel(d)}</span><b>${u?"⚠ Unassigned":a?esc(a.actualName):"—"}</b><small>${esc(lab)}${a&&a.auto?" "+rowTag(a):""}</small></div>`}).join("")}</div>
   <div class="row" style="margin-top:12px"><button class="btn" data-act="genOk" ${g.p.add.length?"":"disabled"}>${g.exists?"Fill missing dates":"Confirm & save"}</button><button class="btn ghost" data-act="genNo">Cancel</button></div></div>`;
+}
+function rfHTML(){
+  const g=st.rf;
+  return`<div class="card"><h2>Re-flow preview from ${dlabel(g.from)} ${g.from.slice(0,4)}</h2>
+  <p class="sub" style="margin-bottom:8px">${g.r.rows.length} date(s) would change. ${g.r.locked} swapped or manual date(s) are preserved. Skipped turns stay in the queue.</p>
+  <div class="gl">${g.r.rows.map(x=>`<div class="nw"><span>${dlabel(x.date)}</span><b>${esc(x.nw)}</b><small>was ${esc(x.old)}${x.auto?` · ⇄ turn of ${esc(x.turn)}`:""}</small></div>`).join("")||"<p>No dates need to change.</p>"}</div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="rfApply" ${g.r.ch.length?"":"disabled"}>Confirm re-flow</button><button class="btn ghost" data-act="rfNo">Cancel</button></div></div>`;
 }
 
 function openProfile(id){
@@ -488,7 +620,7 @@ function openProfile(id){
   <label>Name</label><input id="pfName" value="${esc(s.name)}" maxlength="40"><p class="sub" style="font-size:12px;margin:4px 0 0">Past schedules keep the name they were made with.</p>
   <label>Permanent weekly off</label><select id="pfWo">${woOpts(cur)}</select>
   <label>Effective from</label><input type="date" id="pfFrom" value="${TODAY}">
-  <p class="sub" style="font-size:12px;margin:4px 0 0">Repeats every week, in every month, from this date. Earlier dates keep their original schedule – pick an earlier date only if you want past weeks re-flagged. Existing assignments and swaps are never changed automatically.</p>
+  <p class="sub" style="font-size:12px;margin:4px 0 0">Repeats every week, in every month, from this date. Earlier dates keep their original schedule – pick an earlier date only if you want past weeks re-flagged. Existing assignments are never changed until you confirm a re-flow preview; manual swaps are never overwritten.</p>
   ${log.length?`<p class="sub" style="font-size:12px;margin:8px 0 0">History: ${log.map(e=>`${e.from} → ${e.day===null?"none":WDF[e.day]}`).map(esc).join(" · ")}</p>`:""}
   <div class="row"><button class="btn ghost" data-v="0">Cancel</button><button class="btn" data-v="1">Save</button></div></div>`;
   const lst=a=>a.slice(0,8).map(dlabel).join(", ")+(a.length>8?" … +"+(a.length-8)+" more":"");
@@ -497,16 +629,19 @@ function openProfile(id){
     try{
       const name=$("#pfName").value,raw=$("#pfWo").value,day=raw===""?null:+raw,from=$("#pfFrom").value;
       if(!validDate(from))throw new Error("Please choose a valid effective date.");
-      const changed=weeklyOffOn(s,from)!==day,imp=weeklyOffImpact(st.staff,id,day,from,st.A,st.O);
-      if(changed&&(imp.newly.length||imp.cleared.length)){
-        let msg="";
-        if(imp.newly.length)msg+=`⚠ ${imp.newly.length} existing ${imp.newly.length>1?"duties":"duty"} for ${s.name} fall${imp.newly.length>1?"":"s"} on the new weekly off and will be marked OFF, waiting for your replacement decision: ${lst(imp.newly)}. `;
-        if(imp.cleared.length)msg+=`${imp.cleared.length} ${imp.cleared.length>1?"duties":"duty"} currently marked OFF will no longer be: ${lst(imp.cleared)}. `;
-        msg+="Nothing is replaced automatically; existing assignments and manual swaps are not changed.";
-        if(!(await ask("Weekly off affects existing duties",msg,{ok:"Save change"})))return;
+      const changed=weeklyOffOn(s,from)!==day;
+      let msg="";
+      if(changed){
+        const after=st.staff.map(x=>x.id===id?applyWeeklyOff(x,day,from):x),last=Object.keys(st.M).sort().pop(),pv=last?reflow(from,st.A,st.R,after,last):{rows:[],locked:0};
+        if(pv.rows.length)msg=`${pv.rows.length} existing duty date(s) from ${from} onward would be adjusted by the queue (skipped turns are kept and served next). You will see a full preview first – nothing is changed until you confirm there. Manual swaps are never overwritten.`;
       }
+      if(msg&&!(await ask("Weekly off affects existing duties",msg,{ok:"Save & preview"})))return;
       ov.remove();
-      act(async()=>{if(name.trim()!==s.name)await S.rename(id,name);if(changed)await S.setWeeklyOff(id,day,from);toast("Profile saved")});
+      try{
+        if(name.trim()!==s.name)await S.rename(id,name);if(changed)await S.setWeeklyOff(id,day,from);await load();
+        if(msg){st.page="roster";st.ym=from.slice(0,7);st.rf={from,r:reflow(from,st.A,st.R,st.staff,Object.keys(st.M).sort().pop())}}
+        render();toast("Profile saved");
+      }catch(er){toast(er.message||String(er),1)}
     }catch(er){toast(er.message||String(er),1)}
   };
 }
@@ -527,11 +662,11 @@ function swapView(){
   const w=[...st.W].sort((a,b)=>a.createdAt<b.createdAt?1:-1);
   return`<h1>Swap History</h1><p class="sub">Every manual swap is recorded. The original assignment is never overwritten.</p><div class="card" style="overflow-x:auto">${w.length?`<table class="tb"><tr><th>Duty date</th><th>Original</th><th>Replacement</th><th>Reason</th><th>Changed</th><th></th></tr>${w.map(x=>`<tr><td>${dlabel(x.date)} ${x.date.slice(0,4)}</td><td>${esc(x.originalName)}</td><td>${esc(x.replacementName)}</td><td>${esc(x.reason||"—")}</td><td>${fmt(x.createdAt)}</td><td>${x.undoneAt?`<small>${esc(x.undoneNote||"undone")}</small>`:`<button class="btn ghost sm" data-act="swUndo" data-id="${x.id}">Undo</button>`}</td></tr>`).join("")}</table>`:"<p class='sub'>No swaps yet.</p>"}</div>`;
 }
-function statRows(ym){const r=stats(ym,st.A);for(const s of st.staff)if(s.active&&!r.some(x=>x.id===s.id))r.push({id:s.id,name:s.name,orig:0,rep:0,tot:0});return r.sort((a,b)=>b.tot-a.tot||a.name.localeCompare(b.name))}
+function statRows(ym){const r=stats(ym,st.A);for(const s of st.staff)if(s.active&&!r.some(x=>x.id===s.id))r.push({id:s.id,name:s.name,orig:0,rep:0,tot:0,auto:0});return r.sort((a,b)=>b.tot-a.tot||a.name.localeCompare(b.name))}
 function statsView(){
   const r=statRows(st.ym);
   return`<h1>Duty Statistics</h1><p class="sub">Check that duties are shared fairly.</p><div class="card"><input type="month" data-bind="ym" value="${st.ym}" style="width:auto;margin-bottom:10px">
-  <div style="overflow-x:auto"><table class="tb"><tr><th>Staff</th><th class="r">Original</th><th class="r">Replacement</th><th class="r">Total actual</th></tr>${r.map(x=>`<tr><td>${esc(x.name)}</td><td class="r">${x.orig}</td><td class="r">${x.rep}</td><td class="r"><b>${x.tot}</b></td></tr>`).join("")}</table></div></div>`;
+  <div style="overflow-x:auto"><table class="tb"><tr><th>Staff</th><th class="r">Original</th><th class="r">Auto-adjusted</th><th class="r">Replacement</th><th class="r">Total actual</th></tr>${r.map(x=>`<tr><td>${esc(x.name)}</td><td class="r">${x.orig}</td><td class="r">${x.auto}</td><td class="r">${x.rep}</td><td class="r"><b>${x.tot}</b></td></tr>`).join("")}</table></div></div>`;
 }
 function dashView(){
   const ym=TODAY.slice(0,7),a=st.A[TODAY],r=st.R[TODAY]||{},live=a&&!a.voided,lab=r.status&&r.status!=="normal"?(r.holidayName||STL[r.status]):"";
@@ -544,21 +679,39 @@ function dashView(){
   <div class="card"><h2>Upcoming duties</h2>${up.map(x=>`<div class="st"><span class="nm">${dlabel(x.date)}</span><span>${esc(x.actualName)}${isSwapped(x)?" ↔":""}</span></div>`).join("")||"<p class='sub'>No upcoming duties. Generate a schedule from Monthly Roster.</p>"}</div>
   <div class="card"><h2>Duty distribution</h2>${rows.map(x=>`<div class="st"><span style="width:110px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</span><div style="flex:1"><div class="bar" style="width:${x.tot/mx*100}%;min-width:3px"></div></div><b>${x.tot}</b></div>`).join("")}</div>`;
 }
+const MNU=ym=>MN(ym).toUpperCase();
+function sheetRows(ym){
+  const gen=!!st.M[ym],cl=(st.settings.cleanerLabel||"Cleaner").toUpperCase(),pill=t=>`<em>${esc(String(t).toUpperCase())}</em>`;
+  return daysOf(ym).map(d=>{
+    const r=st.R[d]||{},a=st.A[d],live=a&&!a.voided,s=r.status||"normal",w=DOW(d),nm=(r.holidayName||"").trim();let cls="",cell="";
+    if(w===0){cls="sun";
+      if(s==="closed"&&r.cleanerSuppressed)cell=`<span class="cl">OFFICE CLOSED</span>`+(nm?pill(nm):"");
+      else cell=`<span class="cl">${esc(cl)}</span>`+(s==="holiday"?pill(nm||"Public Holiday"):s==="closed"?pill(nm||"Office Closed"):"");
+    }else if(s==="holiday"){cls="hol";cell=`<span class="ho">${esc((nm||"Public Holiday").toUpperCase())}</span>`+(nm?pill("Public Holiday"):"")}
+    else if(s==="closed"){cls="clo";cell=`<span class="ho">OFFICE CLOSED</span>`+(nm?pill(nm):"")}
+    else if(s==="special"){cell=(live?`<span>${esc(a.actualName)}</span>`:"")+pill(nm||"Special day")}
+    else cell=live?`<span>${esc(a.actualName)}</span>`:(gen?"—":"");
+    return`<tr class="${cls}"><td class="d">${+d.slice(8)}</td><td class="w">${WD[w].toUpperCase()}</td><td class="n">${cell}</td></tr>`;
+  }).join("");
+}
+function fitNames(){document.querySelectorAll("#sheet td.n").forEach(c=>{let s=10;c.style.fontSize="10pt";while(c.scrollWidth>c.clientWidth&&s>6){s-=.25;c.style.fontSize=s+"pt"}})}
 function printView(){
-  const miss=[st.p1,st.p2].filter(m=>!st.M[m]).map(MN);
-  return`<div class="noprint"><h1>Print / Export PDF</h1><p class="sub">Two months on one A4 portrait page. The preview matches the printout.</p>
-  <div class="card"><div class="row"><div><label>First month</label><input type="month" data-bind="p1" value="${st.p1}"></div><div><label>Second month</label><input type="month" data-bind="p2" value="${st.p2}"></div><div style="align-self:flex-end"><button class="btn" data-act="doPrint">Print / Save as PDF</button></div></div>
-  <p class="sub" style="margin:10px 0 0">In the print dialog choose <b>Save as PDF</b>, paper <b>A4</b>, <b>Portrait</b>, scale 100%, and turn off “Headers and footers”.</p>${miss.length?`<div class="ban" style="margin:10px 0 0">⚠ Not generated yet: ${miss.join(", ")}.</div>`:""}</div></div>
-  <div class="pw"><div id="sheet"><div class="ph"><h2>OFFICE GARBAGE DUTY ROSTER</h2><small>${esc(st.settings.officeName)}</small></div>${[st.p1,st.p2].map(m=>`<div class="pm"><h3>${MN(m)}</h3>${gridHTML(m,false)}</div>`).join("")}<div class="pf">Please follow the assigned garbage duty schedule. Thank you!<div class="sig"><span>Prepared by: ____________</span><span>Approved by: ____________</span></div></div></div></div>`;
+  st.p2=addMonth(st.p1,1);const miss=[st.p1,st.p2].filter(m=>!st.M[m]).map(MN);
+  return`<div class="noprint"><h1>Print / Export PDF</h1><p class="sub">Two consecutive months on one A4 portrait page. The preview matches the printout.</p>
+  <div class="card"><div class="row"><div><label>First month (second month follows)</label><input type="month" data-bind="p1" value="${st.p1}"></div><div><label>Second month</label><input value="${MN(st.p2)}" disabled></div><div style="align-self:flex-end"><button class="btn" data-act="doPrint">Print / Save as PDF</button></div></div>
+  <p class="sub" style="margin:10px 0 0">In the print dialog choose <b>Save as PDF</b>, paper <b>A4</b>, <b>Portrait</b>, scale <b>100%</b>. Headers and footers are removed automatically; if your browser still shows them, turn off “Headers and footers”.</p>${miss.length?`<div class="ban" style="margin:10px 0 0">⚠ Not generated yet: ${miss.join(", ")}. Dates without duty are left blank.</div>`:""}</div></div>
+  <div class="pw"><div id="sheet"><header><h1>JADUAL BUANG SAMPAH HARIAN</h1><div class="rule"><i></i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c5 3 8 7 8 11a8 8 0 0 1-16 0c0-4 3-8 8-11zm-.6 7.5v10h1.2v-10z" opacity=".9"/></svg><i></i></div></header>
+  <div class="cols">${[st.p1,st.p2].map(m=>`<section><h3>${MNU(m)}</h3><table><thead><tr><th>DATE</th><th>DAY</th><th>NAME</th></tr></thead><tbody>${sheetRows(m)}</tbody></table></section>`).join("")}</div>
+  <footer>Please follow the assigned garbage duty schedule. <b>Thank you!</b></footer></div></div>`;
 }
 const VIEWS={dash:dashView,roster:rosterView,staff:staffView,off:offView,swaps:swapView,stats:statsView,print:printView,settings:settingsView};
 
 function openDay(date){
   const ov=document.createElement("div");ov.className="ov";document.body.appendChild(ov);
-  const ym=date.slice(0,7),dw=DOW(date);let mode="main",f=null,pv=null,rec=null,sugId=null;
+  const ym=date.slice(0,7),dw=DOW(date);let mode="main",f=null,pv=null,rec=null,sugId=null,sugRes=null;
   const cnt=id=>Object.values(st.A).filter(x=>x.date.startsWith(ym)&&!x.voided&&x.type==="staff"&&x.actualStaffId===id).length;
   const info=id=>offInfo(st.staff,st.O,date,id),isOff=id=>info(id).off;
-  const warn=id=>{const n=id?cnt(id):0;return(id&&isOff(id)?`⚠ ${nameOf(id)} is off on this date (${offLabel(info(id)).toLowerCase()}). `:"")+(n?`⚠ ${nameOf(id)} already has ${n} duty${n>1?"s":""} this month – their total will rise to ${n+1}.`:"")};
+  const warn=id=>{const n=id?cnt(id):0;return(id&&isOff(id)?`⚠ ${nameOf(id)} is off on this date (${offLabel(info(id)).toLowerCase()}). `:"")+(n?`⚠ ${nameOf(id)} already has ${n} ${n>1?"duties":"duty"} this month – their total will rise to ${n+1}.`:"")};
   const opt=(s,sel,pre="")=>{const i=info(s.id);return`<option value="${s.id}" ${s.id===sel?"selected":""}>${pre}${esc(s.name)}${i.off?(i.weekly&&!i.extra?" (weekly off)":" (off)"):""}</option>`};
   const close=async()=>{ov.remove();await load();render()};
   const refresh=async()=>{await load();draw()};
@@ -578,7 +731,7 @@ function openDay(date){
       if(pend){const pi=info(a.actualStaffId);h+=`<div class="ban" style="background:var(--bad-l)">⚠ <b>OFF</b> – ${esc(a.actualName)} is off on this date (${esc(offLabel(pi))}${pi.weekly?` – every ${WDF[dw]}`:""}). Originally assigned: <b>${esc(a.originalName)}</b>. The original assignment is kept; nothing changes until you approve a replacement.</div>`}
       else{const ol=st.staff.filter(x=>x.active&&isOff(x.id));if(ol.length)h+=`<p class="sub" style="font-size:12px;margin:0 0 8px">Off on this date: ${ol.map(x=>esc(x.name)+(info(x.id).weekly&&!info(x.id).extra?" (weekly)":"")).join(", ")}</p>`}
       if(live){
-        h+=`<p><b>Scheduled:</b> ${esc(a.originalName)}${sw?` → <b>Doing duty:</b> ${esc(a.actualName)} <span class="chip">↔ swapped</span>`:""}</p>`;
+        if(a.auto&&!sw)h+=`<div class="ban" style="background:var(--sage-l)">⇄ <b>Automatic weekly-off adjustment.</b> ${esc(a.turnName||"The queue")}'s turn fell on their permanent weekly off, so <b>${esc(a.originalName)}</b> takes this day. ${esc(a.turnName||"")} stays at the front of the queue and takes the next eligible duty day.</div>`;h+=`<p><b>Scheduled:</b> ${esc(a.originalName)}${sw?` → <b>Doing duty:</b> ${esc(a.actualName)} <span class="chip">↔ swapped</span>`:""}</p>`;
         if(a.type==="staff"){
           const el=suggest(st.staff,st.O,date,a.originalStaffId,a.originalSeq).filter(s=>s.id!==a.actualStaffId),rest=activeOf(st.staff).filter(s=>s.id!==a.actualStaffId&&!el.includes(s));
           if(f.rep===undefined)f.rep=pend&&el[0]?el[0].id:"";
@@ -587,8 +740,8 @@ function openDay(date){
           <div class="row" style="margin-top:8px"><button class="btn" data-d="swap">Confirm swap</button>${sw?'<button class="btn ghost" data-d="undo">Undo swap</button>':""}</div>`;
         }else h+=`<p class="sub">Sunday Cleaner duty.</p>`;
       }else if(stt==="normal"&&dw!==0&&activeOf(st.staff).length){
-        const pr=lastRot(st.A,date),sug=nextAfter(st.staff,pr?ptrOf(st.staff,st.A[pr]):0);sugId=sug.id;if(!f.asg)f.asg=sug.id;
-        h+=`<p class="sub">No duty assigned on this date.</p><label>Assign</label><select data-f="asg">${activeOf(st.staff).map(s=>opt(s,f.asg,s===sug?"★ Next in rotation: ":"")).join("")}</select><button class="btn" data-d="assign" style="margin-top:8px">Assign</button>`;
+        const pr=lastRot(st.A,date),q0=pr?stateOf(st.staff,st.A[pr]):baseState(st.staff,st.settings.defaultStartStaffId),res=step(st.staff,date,q0);sugRes=res;sugId=res?res.pick.id:null;if(!f.asg)f.asg=sugId||"";
+        h+=`<p class="sub">No duty assigned on this date.</p>${res?(res.auto?`<div class="ban" style="background:var(--sage-l)">⇄ Next turn is ${esc(res.turn.name)}, but they are on weekly off – ${esc(res.pick.name)} would take this day and ${esc(res.turn.name)} stays first in the queue.</div>`:""):`<div class="ban" style="background:var(--bad-l)">⚠ Unassigned – nobody is eligible on this date. No rotation turn is consumed. You can still assign someone manually.</div>`}<label>Assign</label><select data-f="asg"><option value="">Choose staff…</option>${activeOf(st.staff).map(s=>opt(s,f.asg,res&&s.id===res.pick.id?"★ Next in rotation: ":"")).join("")}</select><button class="btn" data-d="assign" style="margin-top:8px">Assign</button>`;
       }
       h+=`<hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><label>Date status</label><select data-f="status" id="fst">${[["normal","Normal Working Day"],["holiday","Public Holiday"],["closed","Office Closed"],["special","Special Working Day"]].map(([k,l])=>`<option value="${k}" ${f.status===k?"selected":""}>${l}</option>`).join("")}</select>`;
       if(f.status!=="normal")h+=`<label>Holiday / closure name</label><input data-f="name" value="${esc(f.name)}" maxlength="40">`;
@@ -613,7 +766,7 @@ function openDay(date){
         await S.put("assignments",doSwap(a,s));f.rep=undefined;f.reason="";await refresh();return toast("Swap saved");
       }
       if(k==="undo"){for(const w of st.W)if(w.date===date&&!w.undoneAt)await S.put("swaps",{...w,undoneAt:now,undoneNote:"undone"});await S.put("assignments",undoSwap(a));f.rep=undefined;await refresh();return toast("Original assignment restored")}
-      if(k==="assign"){const s=st.staff.find(x=>x.id===f.asg);if(!s)throw new Error("Choose a staff member.");await S.put("assignments",mkA(date,s,s.id===sugId?"rotation":"manual"));f.asg=null;await refresh();return toast("Assigned")}
+      if(k==="assign"){const s=st.staff.find(x=>x.id===f.asg);if(!s)throw new Error("Choose a staff member.");await S.put("assignments",s.id===sugId&&sugRes?mkR(date,sugRes,st.staff):mkA(date,s,"manual"));f.asg=null;await refresh();return toast("Assigned")}
       if(k==="save"){
         if(f.status==="special"&&!f.sp)throw new Error("Choose who works on this special day.");
         rec={date,status:f.status,holidayName:f.status==="normal"?"":f.name.trim(),note:f.note.trim(),cleanerSuppressed:f.status==="closed"&&dw===0&&!!f.sup,specialStaffId:f.status==="special"?f.sp:""};
@@ -655,13 +808,29 @@ document.addEventListener("click",e=>{
   if(a==="dateGo"){const d=b.dataset.date||$("#dPick").value;return validDate(d)?openDay(d):toast("Choose a date first.",1)}
   if(a==="dateRestore")return act(async()=>{await commitDay(id,normalRec(id),[]);toast("Restored")});
   if(a==="swUndo")return act(async()=>{const w=st.W.find(x=>x.id===+id),cur=st.A[w.date];if(cur&&isSwapped(cur))await S.put("assignments",undoSwap(cur));await S.put("swaps",{...w,undoneAt:new Date().toISOString(),undoneNote:"undone"});toast("Original assignment restored")});
-  if(a==="doPrint")return window.print();
+  if(a==="doPrint"){fitNames();return window.print()}
+  if(a==="rfPrev")return act(async()=>{const from=$("#rfFrom").value,last=Object.keys(st.M).sort().pop();if(!validDate(from))throw new Error("Choose a valid date.");if(!last)throw new Error("No month has been generated yet.");if(from>ISO(+last.slice(0,4),+last.slice(5),DIM(+last.slice(0,4),+last.slice(5))))throw new Error("That date is after the last generated month.");st.rf={from,r:reflow(from,st.A,st.R,st.staff,last)};st.ym=from.slice(0,7)});
+  if(a==="rfNo"){st.rf=null;return render()}
+  if(a==="rfApply")return act(async()=>{const g=st.rf;await S.snapshot("Before re-flow from "+g.from);for(const c of g.r.ch)await S.put("assignments",c);st.rf=null;toast("Rotation re-flowed – "+g.r.rows.length+" date(s) adjusted")});
 });
-document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.bind;if(k&&e.target.value){st[k]=e.target.value;st.gen=null;render()}});
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.bind;if(k&&e.target.value){st[k]=e.target.value;if(k==="p1")st.p2=addMonth(e.target.value,1);st.gen=null;render()}});
 document.addEventListener("change",e=>{if(e.target.id==="impF"&&e.target.files[0])e.target.files[0].text().then(t=>{st.imp=t;st.impInfo=null;render()})});
 
+/* One-time upgrade step: a safety snapshot is always taken before the new rules are used, and the user is offered a downloadable backup. No records are modified. */
+async function upgradeCheck(){
+  if((await S.get("settings","upgradeQueueV3"))?.value)return;
+  const has=(await S.all("assignments")).length||(await S.all("swaps")).length;
+  if(has){
+    await S.snapshot("Before upgrade (weekly-off queue)");await load();
+    if(await ask("Upgrade installed – backup first","Your staff, schedules and swaps are untouched. We recommend downloading a backup file now (a safety snapshot was also saved inside the app).",{ok:"Download backup"})){
+      try{const t=await S.exportBackup(),l=document.createElement("a");l.href=URL.createObjectURL(new Blob([t],{type:"application/json"}));l.download="garbage-duty-roster-backup-"+new Date().toISOString().slice(0,10)+".json";l.click();await load();render()}catch{toast("Download blocked – use Settings › Export backup",1)}
+    }
+  }
+  await S.setKey("upgradeQueueV3",true);
+}
+
 (async()=>{
-  try{S=await createStore("office-garbage-duty-roster");await S.init();await load();render();
+  try{S=await createStore("office-garbage-duty-roster");await S.init();await load();render();await upgradeCheck();
     if(navigator.storage?.persist){await navigator.storage.persist();st.persisted=await navigator.storage.persisted();render()}else{st.persisted=false}
   }catch(e){$("#app").innerHTML=`<div class="card"><h2>Storage unavailable</h2><p>This browser blocked local storage: ${esc(e.message)}. Try a normal (non-private) window.</p></div>`}
 })();

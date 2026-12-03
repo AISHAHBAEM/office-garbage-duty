@@ -53,8 +53,9 @@ MOVING YOUR EXISTING DATA FROM THE file:// VERSION (nothing is deleted)
 3. Keep making backups regularly (Settings > Export backup).
 
 UPDATING THE APP LATER
-Replace index.html, then in service-worker.js change  garbage-duty-schedule-v1
-to v2 so Chrome refreshes its saved copy. Data is not affected.
+Replace index.html and service-worker.js (the cache name inside is now garbage-duty-schedule-v3;
+raise the number again whenever you change app files) so Chrome refreshes its saved copy.
+Data is not affected.
 
 CHANGING THE ICON
 Replace the PNG files in the icons folder (same names and sizes), bump the
@@ -82,3 +83,25 @@ PERMANENT WEEKLY OFF (added in this version)
   backups without these fields simply mean "no fixed weekly off".
 - Settings > Run tests includes the new weekly-off tests (scratch database only).
 
+
+
+VERSION 3 - AUTOMATIC WEEKLY-OFF QUEUE + NEW PDF (what changed)
+- Rotation now uses an "un-served turn queue". If someone's turn falls on their permanent
+  weekly off (or they are inactive), the next eligible person takes that day and the skipped
+  person keeps their place at the FRONT of the queue and takes the next eligible duty day.
+  Works for every staff member; consecutive unavailable staff are handled in order;
+  nobody eligible = red "Unassigned" warning and no turn is used.
+- Sundays, Public Holidays, Office Closed days and Special Working Days never use a turn.
+  The queue continues across months (it is saved on every assignment).
+- Each assignment records the original turn, the person who actually took it, and
+  whether it was an automatic weekly-off adjustment (shown as the ⇄ mark), separately from
+  manual swaps (↔).
+- One-time "additional offdays" are still NEVER auto-replaced: you get the OFF warning and a
+  suggested replacement, and you approve it yourself.
+- Monthly Roster > "Re-flow future rotation": after changing a weekly off, staff or a date,
+  preview how remaining unswapped duties would change, then confirm. Manual swaps are kept.
+- Print / Export PDF: JADUAL BUANG SAMPAH HARIAN, two consecutive months on one A4 portrait
+  page, vertical DATE | DAY | NAME tables, Sunday = CLEANER (grey rows), holiday names, footer.
+- DATA: no database version change and no records are removed. New optional fields are added
+  to new assignments only. On first start after upgrading, a safety snapshot is saved and you
+  are offered a backup download. Older schedules keep working (they simply have no queue data).
