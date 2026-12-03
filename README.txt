@@ -53,7 +53,7 @@ MOVING YOUR EXISTING DATA FROM THE file:// VERSION (nothing is deleted)
 3. Keep making backups regularly (Settings > Export backup).
 
 UPDATING THE APP LATER
-Replace index.html and service-worker.js (the cache name inside is now garbage-duty-schedule-v3;
+Replace index.html and service-worker.js (the cache name inside is now garbage-duty-schedule-v4;
 raise the number again whenever you change app files) so Chrome refreshes its saved copy.
 Data is not affected.
 
@@ -105,3 +105,11 @@ VERSION 3 - AUTOMATIC WEEKLY-OFF QUEUE + NEW PDF (what changed)
 - DATA: no database version change and no records are removed. New optional fields are added
   to new assignments only. On first start after upgrading, a safety snapshot is saved and you
   are offered a backup download. Older schedules keep working (they simply have no queue data).
+
+VERSION 4 (small update)
+- Monthly Roster: "Clear <month> schedule" and "Reset all schedules" buttons (appear once a month is
+  generated). Staff, weekly offs, holidays, offdays and settings are kept; a snapshot is saved first
+  and can be restored from Settings > Automatic snapshots.
+- The service worker now loads the NEWEST files first when online (so updates show immediately) and
+  only uses its saved copy when offline. Settings shows "App version: 4" so you can confirm which
+  version is running.

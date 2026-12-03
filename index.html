@@ -522,7 +522,7 @@ function settingsView(){
   ${st.impInfo?`<p class="ok">✓ Valid backup from ${fmt(st.impInfo.exportedAt)}: ${st.impInfo.summary.staff} staff, ${st.impInfo.summary.months} months, ${st.impInfo.summary.assignments} assignments, ${st.impInfo.summary.swaps} swaps. A snapshot of your current data is saved first.</p>`:""}</div>
   <div class="card"><h2>Automatic snapshots (last 5)</h2>${st.snaps.map(x=>`<div class="st"><span class="nm" style="font-weight:600">${fmt(x.createdAt)}<br><small>${esc(x.reason)} · ${x.data.staff.filter(q=>!q.deleted).length} staff</small></span><button class="btn ghost sm" data-act="restore" data-id="${x.id}">Restore</button></div>`).join("")||"<p class='sub'>None yet – one is saved before deletes and imports, and while you work.</p>"}
   <div style="margin-top:10px"><button class="btn ghost" data-act="snap">Save snapshot now</button></div></div>
-  <div class="card"><h2>Storage</h2><p>Persistent storage: <b class="${st.persisted?"ok":"no"}">${st.persisted===null?"checking…":st.persisted?"granted":"not granted (browser may clear data – keep backups)"}</b></p></div>
+  <div class="card"><h2>Storage</h2><p>App version: <b>4</b> – weekly-off queue, vertical A4 PDF</p><p>Persistent storage: <b class="${st.persisted?"ok":"no"}">${st.persisted===null?"checking…":st.persisted?"granted":"not granted (browser may clear data – keep backups)"}</b></p></div>
   <div class="card"><h2>Self-tests</h2><p class="sub" style="margin-bottom:8px">Runs on a temporary scratch database. Your real data is not touched.</p><button class="btn" data-act="test" ${st.running?"disabled":""}>${st.running?"Running…":"Run tests"}</button>
   ${st.tests?`<p><b class="${st.tests.every(r=>r[0])?"ok":"no"}">${st.tests.filter(r=>r[0]).length}/${st.tests.length} passed</b></p>${st.tests.map(r=>`<div class="${r[0]?"ok":"no"}">${r[0]?"✓":"✗"} ${esc(r[1])}</div>`).join("")}`:""}</div>`;
 }
@@ -594,7 +594,7 @@ function rosterView(){
   <div class="card"><div class="row"><button class="btn ghost sm" data-act="mprev" aria-label="Previous month">‹</button><input type="month" data-bind="ym" value="${ym}" style="width:auto"><button class="btn ghost sm" data-act="mnext" aria-label="Next month">›</button><span class="chip">${conf?"Confirmed":"Not generated"}</span><span class="grow"></span><button class="btn" data-act="gen">Generate monthly schedule</button></div></div>
   ${st.gen?genHTML():""}${st.rf?rfHTML():""}<div class="card"><h2>${MN(ym)}</h2>${gridHTML(ym)}
   <p class="sub" style="margin:10px 0 0;font-size:12px">⇄ automatic weekly-off adjustment · ↔ manual swap · ⚠ OFF – replacement pending · 😴 additional offday · blue = Cleaner · beige = holiday · striped = closed · green outline = special day · red = unassigned (nobody eligible)</p></div>
-  <div class="card"><h2>Re-flow future rotation</h2><p class="sub" style="margin-bottom:8px">After changing a weekly off, staff or a date, preview how the remaining unswapped duties would adjust. Nothing is saved until you confirm; manual swaps are never overwritten.</p><div class="row"><div><label>From date</label><input type="date" id="rfFrom" value="${st.rf?st.rf.from:TODAY}"></div><div style="align-self:flex-end"><button class="btn ghost" data-act="rfPrev">Preview re-flow</button></div></div></div>`;
+  ${Object.keys(st.M).length?`<div class="card"><h2>Clear or reset schedule</h2><p class="sub" style="margin-bottom:8px">Start a month again, or start every schedule again. Staff, weekly offs, holidays and offdays are kept. A snapshot is saved first, so you can undo this in Settings › Automatic snapshots.</p><div class="row">${st.M[ym]?`<button class="btn ghost" data-act="clrMonth">Clear ${MN(ym)} schedule</button>`:""}<button class="btn danger" data-act="rstAll">Reset all schedules</button></div></div>`:""}<div class="card"><h2>Re-flow future rotation</h2><p class="sub" style="margin-bottom:8px">After changing a weekly off, staff or a date, preview how the remaining unswapped duties would adjust. Nothing is saved until you confirm; manual swaps are never overwritten.</p><div class="row"><div><label>From date</label><input type="date" id="rfFrom" value="${st.rf?st.rf.from:TODAY}"></div><div style="align-self:flex-end"><button class="btn ghost" data-act="rfPrev">Preview re-flow</button></div></div></div>`;
 }
 const rowTag=a=>a&&a.auto?`⇄ turn of ${esc(a.turnName||"")} (weekly off)`:"";
 function genHTML(){
@@ -810,12 +810,25 @@ document.addEventListener("click",e=>{
   if(a==="swUndo")return act(async()=>{const w=st.W.find(x=>x.id===+id),cur=st.A[w.date];if(cur&&isSwapped(cur))await S.put("assignments",undoSwap(cur));await S.put("swaps",{...w,undoneAt:new Date().toISOString(),undoneNote:"undone"});toast("Original assignment restored")});
   if(a==="doPrint"){fitNames();return window.print()}
   if(a==="rfPrev")return act(async()=>{const from=$("#rfFrom").value,last=Object.keys(st.M).sort().pop();if(!validDate(from))throw new Error("Choose a valid date.");if(!last)throw new Error("No month has been generated yet.");if(from>ISO(+last.slice(0,4),+last.slice(5),DIM(+last.slice(0,4),+last.slice(5))))throw new Error("That date is after the last generated month.");st.rf={from,r:reflow(from,st.A,st.R,st.staff,last)};st.ym=from.slice(0,7)});
+  if(a==="clrMonth")return(async()=>{const ym=st.ym,from=ym+"-01",ms=Object.keys(st.M).filter(k=>k>=ym),n=Object.values(st.A).filter(x=>x.date>=from).length,sw=st.W.filter(w=>w.date>=from&&!w.undoneAt).length;
+    if(!(await ask("Clear "+MN(ym)+"?",`This removes the generated schedule for ${MN(ym)}${ms.length>1?" and the "+(ms.length-1)+" later generated month(s), so the rotation stays in order":""} (${n} dates, ${sw} manual swap(s)). When you generate again, the rotation continues from the previous month. A snapshot is saved first.`,{danger:1,ok:"Clear"})))return;
+    act(async()=>{await S.snapshot("Before clearing "+ym);await clearFrom(from);st.gen=null;st.rf=null;toast(MN(ym)+" cleared")})})();
+  if(a==="rstAll")return(async()=>{const n=Object.keys(st.A).length,m=Object.keys(st.M).length;
+    if(!(await ask("Reset all schedules?",`This removes every generated schedule (${m} month(s), ${n} dates). Staff, weekly offs, holidays, offdays and settings are kept, and the next schedule starts from your default starting staff. A snapshot is saved first.`,{danger:1,ok:"Reset all"})))return;
+    act(async()=>{await S.snapshot("Before resetting all schedules");await clearFrom("0000-01-01");st.gen=null;st.rf=null;toast("All schedules reset")})})();
   if(a==="rfNo"){st.rf=null;return render()}
   if(a==="rfApply")return act(async()=>{const g=st.rf;await S.snapshot("Before re-flow from "+g.from);for(const c of g.r.ch)await S.put("assignments",c);st.rf=null;toast("Rotation re-flowed – "+g.r.rows.length+" date(s) adjusted")});
 });
 document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.bind;if(k&&e.target.value){st[k]=e.target.value;if(k==="p1")st.p2=addMonth(e.target.value,1);st.gen=null;render()}});
 document.addEventListener("change",e=>{if(e.target.id==="impF"&&e.target.files[0])e.target.files[0].text().then(t=>{st.imp=t;st.impInfo=null;render()})});
 
+/* Clear / reset generated schedules (assignments + month records). Staff, weekly offs, holidays and offdays are kept; swap history rows stay but are marked. */
+async function clearFrom(from){
+  const now=new Date().toISOString(),ym=from.slice(0,7);
+  for(const a of Object.values(st.A))if(a.date>=from)await S.del("assignments",a.date);
+  for(const k of Object.keys(st.M))if(k>=ym)await S.del("months",k);
+  for(const w of st.W)if(w.date>=from&&!w.undoneAt)await S.put("swaps",{...w,undoneAt:now,undoneNote:"schedule cleared"});
+}
 /* One-time upgrade step: a safety snapshot is always taken before the new rules are used, and the user is offered a downloadable backup. No records are modified. */
 async function upgradeCheck(){
   if((await S.get("settings","upgradeQueueV3"))?.value)return;
